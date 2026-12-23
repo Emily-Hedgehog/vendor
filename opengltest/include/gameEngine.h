@@ -69,7 +69,7 @@ class gameEngine
         return Keyreleasedthismoment[key];
     }
 
-    float getRunTime()//get real time(s)
+    float getRunTime() // Elapsed simulation time in seconds, excluding pauses.
     {
         return currentFrame;
     }
@@ -258,6 +258,10 @@ class gameEngine
     unsigned int loadTexture(const char *path);
     void framebuffer_size_callback(GLFWwindow* window, int width, int height);
     void processInput_p(GLFWwindow *window);
+    bool paused = false;
+    void togglePause();
+    void presentScene(int width, int height);
+    void drawPausePanel(int width, int height);
     void high_level_processInput(GLFWwindow *window);
     void applyMovementInput(const std::bitset<512>& keys);
     void mouse_callback(GLFWwindow* window, double xposIn, double yposIn);
@@ -280,7 +284,7 @@ class gameEngine
 
     // timing
     float deltaTime = 0.0f;
-    float lastFrame = 0.0f;
+    double lastFrame = 0.0;
     float currentFrame = 0.0f;
 
     //射线检测命中的物体
@@ -464,14 +468,15 @@ class gameEngine
         );
         game.onStart(*this);
         glfwSwapInterval(1);
-        lastFrame = static_cast<float>(glfwGetTime());
+        lastFrame = glfwGetTime();
+        glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int, int action, int) {
+            if (action != GLFW_PRESS) return;
+            if (key == GLFW_KEY_ESCAPE) glfwSetWindowShouldClose(w, GLFW_TRUE);
+            if (key == GLFW_KEY_P && instance) instance->togglePause();
+        });
         int testFrames = 0;
         while (!glfwWindowShouldClose(window))
         {
-            //Time record
-            currentFrame = static_cast<float>(glfwGetTime());
-            deltaTime = desktop::smoke ? 1.0f / 60.0f : std::clamp(currentFrame - lastFrame, 0.0001f, 0.05f);
-            lastFrame = currentFrame;
             #ifdef CAMERA_P
             high_level_processInput(window);
             #else
@@ -482,6 +487,19 @@ class gameEngine
             // ------
             int outputWidth, outputHeight;
             glfwGetFramebufferSize(window, &outputWidth, &outputHeight);
+            if (paused)
+            {
+                // Keep the last completed scene intact, including during window resizes.
+                presentScene(outputWidth, outputHeight);
+                drawPausePanel(outputWidth, outputHeight);
+                glfwSwapBuffers(window);
+                glfwWaitEvents();
+                continue;
+            }
+            const double now = glfwGetTime();
+            deltaTime = desktop::smoke ? 1.0f / 60.0f : std::clamp(float(now - lastFrame), 0.0001f, 0.05f);
+            lastFrame = now;
+            currentFrame += deltaTime;
             glBindFramebuffer(GL_FRAMEBUFFER, sceneFBO);
 
             glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
@@ -542,17 +560,6 @@ class gameEngine
                 currentInteract = loader->choosenNode->name;
             skyshader->use();
             drawSkyBox(*skyshader, skyboxVAO, textureId,view, projection);
-
-            //渲染FBO到主主窗口
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-
-            glBlitFramebuffer(
-                0, 0, SCR_WIDTH, SCR_HEIGHT,
-                0, 0, outputWidth, outputHeight,
-                GL_COLOR_BUFFER_BIT,
-                GL_NEAREST
-            );
             #else
             // view/projection transformations
             glm::mat4 projection = glm::perspective(glm::radians(playercam->Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
@@ -595,25 +602,10 @@ class gameEngine
                 currentInteract = loader->choosenNode->name;
             skyshader->use();
             drawSkyBox(*skyshader, skyboxVAO, textureId,view, projection);
-
-            //渲染FBO到主主窗口
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-
-            glBlitFramebuffer(
-                0, 0, SCR_WIDTH, SCR_HEIGHT,
-                0, 0, outputWidth, outputHeight,
-                GL_COLOR_BUFFER_BIT,
-                GL_NEAREST
-            );
             #endif
 
+            presentScene(outputWidth, outputHeight);
             // 绘制准星
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-            glViewport(0, 0, outputWidth, outputHeight);
-
-            glDisable(GL_DEPTH_TEST);
             //textrender.render(textshader, "Hello world", glm::vec3(1.0f,1.0f,1.0f), 25.0f, 25.0f, 1.0f);
 
             glUseProgram(crossShader->ID);

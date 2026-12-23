@@ -1,12 +1,49 @@
 #include<gameEngine.h>
 
+void gameEngine::togglePause()
+{
+    paused = !paused;
+    if (!desktop::smoke)
+        glfwSetInputMode(window, GLFW_CURSOR, paused ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
+    firstMouse = true;
+    lastFrame = glfwGetTime();
+    deltaTime = 0.0f;
+}
+
+void gameEngine::presentScene(int width, int height)
+{
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBlitFramebuffer(0, 0, SCR_WIDTH, SCR_HEIGHT, 0, 0, width, height,
+                      GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, width, height);
+    glDisable(GL_DEPTH_TEST);
+}
+
+void gameEngine::drawPausePanel(int width, int height)
+{
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(width / 3, height * 2 / 5, width / 3, height / 5);
+    glClearColor(0.035f, 0.055f, 0.075f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+
+    const auto centered = [this](const std::string& label, float y, float scale, glm::vec3 color) {
+        float span = 0.0f;
+        for (char ch : label)
+            span += (textrender->dictionary.at(ch).Advance >> 6) * scale;
+        text(label, (SCR_WIDTH - span) * 0.5f, y, scale, color);
+    };
+    centered("PAUSED", SCR_HEIGHT * 0.5f + 12.0f, 1.5f, {0.95f, 0.83f, 0.55f});
+    centered("[P] Resume       [Esc] Quit", SCR_HEIGHT * 0.5f - 60.0f, 0.75f, {0.95f, 0.96f, 1.0f});
+}
+
 void gameEngine::high_level_processInput(GLFWwindow *window)
 {
     Keypressedthismoment.reset();
     Keyreleasedthismoment.reset();
 
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
 
     for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST; ++key)
     {
@@ -25,7 +62,7 @@ void gameEngine::high_level_processInput(GLFWwindow *window)
         }
     }
 
-    applyMovementInput(Keypressed);
+    if (!paused) applyMovementInput(Keypressed);
 }
 
 void gameEngine::applyMovementInput(const std::bitset<512>& keys)
@@ -50,6 +87,7 @@ void gameEngine::framebuffer_size_callback(GLFWwindow* window, int width, int he
 // -------------------------------------------------------
 void gameEngine::mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
 {
+    if (paused) return;
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
 
@@ -71,6 +109,7 @@ void gameEngine::mouse_callback(GLFWwindow* window, double xposIn, double yposIn
 
 void gameEngine::mouse_callback_p(GLFWwindow* window, double xposIn, double yposIn)
 {
+    if (paused) return;
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
 
@@ -94,11 +133,13 @@ void gameEngine::mouse_callback_p(GLFWwindow* window, double xposIn, double ypos
 // ----------------------------------------------------------------------
 void gameEngine::scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
+    if (paused) return;
     camera.ProcessMouseScroll(static_cast<float>(yoffset));
 }
 
 void gameEngine::scroll_callback_p(GLFWwindow* window, double xoffset, double yoffset)
 {
+    if (paused) return;
     playercam->ProcessMouseScroll(static_cast<float>(yoffset));
 }
 
