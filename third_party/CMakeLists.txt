@@ -22,6 +22,11 @@ add_subdirectory(freetype)
 add_subdirectory(assimp)
 add_subdirectory(Jolt/Build)
 if(MSVC)
+    # MSVC fast math can cause transformed rays to miss the entrance mesh.
+    set_source_files_properties(Jolt/Jolt/Physics/Collision/TransformedShape.cpp
+        TARGET_DIRECTORY Jolt PROPERTIES
+        COMPILE_OPTIONS /fp:precise
+        SKIP_PRECOMPILE_HEADERS ON)
     target_compile_options(assimp PRIVATE /MP6)
     target_compile_options(freetype PRIVATE /MP4 /utf-8)
 endif()
