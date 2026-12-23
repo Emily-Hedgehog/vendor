@@ -1,30 +1,56 @@
-# vendor · Windows x64
+# Vendor · 公寓场景引擎与物体调试器
 
-## 运行
+[![Windows 构建](https://github.com/Emily-Hedgehog/vendor/actions/workflows/windows.yml/badge.svg)](https://github.com/Emily-Hedgehog/vendor/actions/workflows/windows.yml)
 
-双击 **启动引擎.cmd**。场景加载后，准星对着公寓入口。按一次 **F**，等门打开，再按 **W** 进入。引擎会捕获鼠标，按 **Esc** 退出。
+Windows x64 下的 C++17 / OpenGL 3.3 项目。用引擎体验场景交互，用调试器定位物体、调整变换并导出矩阵。两者可以独立运行。
 
-| 按键 | 引擎操作 |
+## 第一次运行
+
+安装 Git 和 Visual Studio 2022 或 2026（也可用 Build Tools）。在安装器中勾选“使用 C++ 的桌面开发”，包含 MSVC x64、Windows SDK 和 C++ CMake 工具。需要支持 OpenGL 3.3 的显卡驱动，调试器还需要 Windows 微软雅黑字体。依赖源码已随仓库提供，无需 Conan、Git LFS 或子模块。
+
+获得仓库权限后，在 PowerShell 中运行以下命令。
+
+```powershell
+git clone https://github.com/Emily-Hedgehog/vendor.git
+cd vendor
+.\build.cmd release test
+.\启动引擎.cmd
+```
+
+仓库只跟踪源码和运行资源。首次双击启动脚本也会自动编译。修改 C++ 后请退出正在运行的程序，执行 `.\build.cmd release` 再重启。脚本优先选择最新的可用工具链。
+
+## 操作
+
+**引擎** 启动时面向入口。按 **F**，等门打开后按 **W** 进入。按 **Esc** 退出并释放鼠标。
+
+| 按键 | 操作 |
 | --- | --- |
 | WASD、鼠标、滚轮 | 移动、转向、调节视野 |
 | F | 开关准星对准的门 |
 | E | 开关手电筒 |
-| Q | 与支持拾取的物件交互 |
+| Q | 与支持拾取的物体交互 |
 | G | 切换红色显示并触发场景中的移动逻辑 |
 
-## 调试场景
+**物体调试器** 双击 `启动调试器.cmd`，默认选中客厅电视。按 **F1** 进入移动模式，瞄准家具或道具，再按 **F1** 切回面板。拖动滑块即可预览平移、旋转和缩放。点“保存模型矩阵”会将数据追加到本地 `jelt_test/result.txt`，不会直接改动引擎场景。按 **Esc** 退出。
 
-双击 **启动调试器.cmd**。左侧是预览，右侧是物体调试器，初始选中客厅电视。调试器独立运行，无需先启动引擎。
+## 从哪里开始修改
 
-1. 按 **F1** 进入移动模式，用 WASD 和鼠标将准星对准家具或道具。
-2. 再按 **F1** 切回面板，拖动平移、旋转、缩放滑块，观察预览变化。
-3. 点击 **保存模型矩阵**，数据会追加到 **jelt_test/result.txt**。该按钮不会改写引擎场景。按 **Esc** 或关闭任一窗口即可退出。
+| 任务 | 入口 |
+| --- | --- |
+| 输入、交互或游戏逻辑 | [ExampleGame](opengltest/src/main.cpp)、[gameEngine](opengltest/include/gameEngine.h) |
+| 增加可交互物体、门、灯光 | [scene.json](opengltest/scene.json)、[doors.json](opengltest/doors.json)、[lights.json](opengltest/lights.json) |
+| 渲染、碰撞、着色器 | [引擎头文件](opengltest/include/)、[GLSL](opengltest/glsl/) |
+| 调试面板、物体选择 | [调试器入口](jelt_test/src/main.cpp)、[调试器 Loader](jelt_test/include/loader.h) |
+| 两个程序的窗口、资源定位与自检 | [common](common/) |
+| 编译目标与依赖 | [CMakeLists.txt](CMakeLists.txt)、[依赖清单](third_party/SOURCES.md) |
 
-## 源码与构建
+## 编译与验证
 
-两个程序共用 third_party 下的依赖源码。opengltest 与 jelt_test 各自保留模型、着色器和配置。请保留可执行文件旁的资源，移动时复制整个项目。构建缓存包含绝对路径，迁移到新目录时请排除 build 文件夹。
+- `.\build.cmd debug` 构建带调试符号的版本。解决方案在 `build/windows/`（VS 2026）或 `build/windows-2022/`（VS 2022）。在 Visual Studio 中选择 opengltest 或 jelt_test 作为启动项目。
+- `python tools/check_assets.py` 用 Python 3 检查资源和场景节点，不需要显卡。GitHub Actions 在主分支和针对主分支的 PR 上执行该检查，并编译两个程序。
+- `.\build.cmd release test` 在本地运行两个隐藏窗口测试，覆盖渲染、开门行走、选中物体和修改矩阵。无图形环境时只执行 `.\build.cmd release`。
+- 若更换电脑或移动目录，请重新克隆或仅清理生成的根目录 `build/` 后重新构建，保留 `third_party/Jolt/Build/`。
 
-- 在本机直接运行已编译的 Release 版即可。需要重新编译时，先退出两个程序，双击 **build.cmd**。脚本使用本机的 Visual Studio 2026 Build Tools、MSVC x64 和随附的 CMake，构建时无需 Conan 或联网。
-- 在本目录执行 PowerShell 命令 `.\build.cmd release test` 可重新构建并测试。生成的解决方案位于 build/windows/vendor.slnx。
-- 在本目录执行 `.\启动引擎.cmd --smoke-test` 或 `.\启动调试器.cmd --smoke-test` 可单独自检。测试在隐藏窗口检查渲染结果，模拟开门行走或修改选中物体，不写入 result.txt。
-- 引擎使用 resources/fonts 中的 Lato。调试面板读取本机 C:/Windows/Fonts/msyh.ttc。依赖信息见 third_party/SOURCES.md。
+## 小组协作
+
+从 [Issues](https://github.com/Emily-Hedgehog/vendor/issues) 认领任务，创建功能分支，通过 Pull Request 合入 `main`。详见 [贡献指南](CONTRIBUTING.md) 和 [资源署名](THIRD_PARTY_NOTICES.md)。
