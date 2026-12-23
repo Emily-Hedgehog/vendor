@@ -85,7 +85,9 @@ class Player
     JPH::Ref<JPH::CharacterVirtual> playerCharacter;
     std::shared_ptr<playerCamera>camera;
     glm::vec3 velocity;
-    float moveSpeed = 3.0f;
+    float walkSpeed = 3.0f;
+    float runSpeed = 6.0f;
+    bool runHeld = false;
     const JPH::Vec3 gravity = JPH::Vec3(0.0f, -9.81f, 0.0f);
     float jumpSpeed = 5.0f;
     JPH::DefaultBroadPhaseLayerFilter bpLayer;
@@ -129,7 +131,7 @@ class Player
         auto movDir = camera->getDir();
         //auto RmovDir = JPH::RVec3(movDir.x,movDir.y,movDir.z);
 
-        glm::vec3 horizontalVelocity = movDir * moveSpeed;
+        const glm::vec3 horizontalVelocity = movDir * (runHeld ? runSpeed : walkSpeed);
         float verticalVelocity = playerCharacter->GetLinearVelocity().GetY();//向下速度
         if (playerCharacter->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround && verticalVelocity <= 0.0f)
         {

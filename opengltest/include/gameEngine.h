@@ -259,6 +259,7 @@ class gameEngine
     void framebuffer_size_callback(GLFWwindow* window, int width, int height);
     void processInput_p(GLFWwindow *window);
     void high_level_processInput(GLFWwindow *window);
+    void applyMovementInput(const std::bitset<512>& keys);
     void mouse_callback(GLFWwindow* window, double xposIn, double yposIn);
     void scroll_callback_p(GLFWwindow* window, double xoffset, double yoffset);
     void mouse_callback_p(GLFWwindow* window, double xposIn, double yposIn);
@@ -646,8 +647,20 @@ class gameEngine
                 for (int tick = 0; tick < 180; ++tick) {
                     loader->update(currentFrame + tick / 60.0f);
                     loader->getGlobalMatrix(loader->rootnode);
-                    if (tick >= 135) playercam->ProcessKeyboard(FORWARD);
+                    // Check actual displacement on the flat approach to the doorway.
+                    std::bitset<512> keys;
+                    keys[GLFW_KEY_W] = tick >= 135;
+                    keys[GLFW_KEY_LEFT_SHIFT] = tick == 134 || tick == 136;
+                    keys[GLFW_KEY_RIGHT_SHIFT] = tick == 138;
+                    applyMovementInput(keys);
+                    const float startX = getPos().x;
                     loader->phymachine.update(1.0f / 60.0f);
+                    if (tick >= 134 && tick <= 139)
+                    {
+                        const float expectedStep[] = {0.0f, 0.05f, 0.10f, 0.05f, 0.10f, 0.05f};
+                        if (glm::abs(getPos().x - startX - expectedStep[tick - 134]) > 0.001f)
+                            throw std::runtime_error("Walk/run transition failed");
+                    }
                 }
                 std::cout << "Position after entry: " << glm::to_string(getPos()) << std::endl;
                 if (!(getPos().x > 0.3f && getPos().y > 0.8f && flashlightEnabled()))

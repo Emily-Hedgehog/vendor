@@ -25,14 +25,17 @@ void gameEngine::high_level_processInput(GLFWwindow *window)
         }
     }
 
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        playercam->ProcessKeyboard(FORWARD);
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        playercam->ProcessKeyboard(BACKWARD);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        playercam->ProcessKeyboard(LEFT);
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        playercam->ProcessKeyboard(RIGHT);
+    applyMovementInput(Keypressed);
+}
+
+void gameEngine::applyMovementInput(const std::bitset<512>& keys)
+{
+    loader->phymachine.player->runHeld = keys[GLFW_KEY_LEFT_SHIFT] || keys[GLFW_KEY_RIGHT_SHIFT];
+    playercam->movdir = glm::vec3(0.0f);
+    if (keys[GLFW_KEY_W]) playercam->ProcessKeyboard(FORWARD);
+    if (keys[GLFW_KEY_S]) playercam->ProcessKeyboard(BACKWARD);
+    if (keys[GLFW_KEY_A]) playercam->ProcessKeyboard(LEFT);
+    if (keys[GLFW_KEY_D]) playercam->ProcessKeyboard(RIGHT);
 }
 // glfw: whenever the window size changed (by OS or user resize) this callback function executes
 // ---------------------------------------------------------------------------------------------
