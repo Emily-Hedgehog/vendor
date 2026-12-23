@@ -10,6 +10,13 @@
       "cacheVariables": {
         "CMAKE_CONFIGURATION_TYPES": "Debug;Release"
       }
+    },
+    {
+      "name": "windows-2022",
+      "inherits": "windows",
+      "displayName": "Windows x64 - Visual Studio 2022",
+      "generator": "Visual Studio 17 2022",
+      "binaryDir": "${sourceDir}/build/windows-2022"
     }
   ],
   "buildPresets": [
@@ -30,6 +37,16 @@
         "vendor_apps"
       ],
       "jobs": 3
+    },
+    {
+      "name": "release-2022",
+      "inherits": "release",
+      "configurePreset": "windows-2022"
+    },
+    {
+      "name": "debug-2022",
+      "inherits": "debug",
+      "configurePreset": "windows-2022"
     }
   ],
   "testPresets": [
@@ -48,7 +65,16 @@
       "output": {
         "outputOnFailure": true
       }
+    },
+    {
+      "name": "release-2022",
+      "inherits": "release",
+      "configurePreset": "windows-2022"
+    },
+    {
+      "name": "debug-2022",
+      "inherits": "debug",
+      "configurePreset": "windows-2022"
     }
   ]
 }
-
