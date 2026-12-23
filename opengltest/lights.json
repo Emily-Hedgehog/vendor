@@ -1,0 +1,20 @@
+{
+  "lights": {
+    "FURN_Living_FloorLamp_100": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Kitchen_79": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Corridor_A_74": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Corridor_B_75": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Hall_A_83": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Hall_B_Bulb_84": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Utility_Bulb_82": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Bathroom_81": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "CEIL_Fixture_Bedroom_Bulb_80": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 25.0 },
+    "BSMT_Fixture_Main_Boiler_374": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "BSMT_Fixture_Hub_379": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "BSMT_Fixture_Corr_B_378": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "BSMT_Fixture_Corr_A_377": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "BSMT_Fixture_Storage_381": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "BSMT_Fixture_Workshop_382": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 },
+    "BSMT_Fixture_Electrical_383": { "ambient": 0.05, "diffuse": 0.8, "specular": 1.0, "constant": 1.0, "linear": 0.09, "quadratic": 0.032, "intensity": 15.0 }
+  }
+}

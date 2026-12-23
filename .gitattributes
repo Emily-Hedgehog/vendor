@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.glb binary
+*.png binary
+*.ttf binary
+*.jpg binary
+third_party/** -text linguist-vendored
+**/stb_image.h linguist-vendored
+*.vs linguist-language=GLSL
+*.fs linguist-language=GLSL
+*.gs linguist-language=GLSL

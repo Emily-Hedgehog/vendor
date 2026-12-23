@@ -1,0 +1,13 @@
+DOORNAME             OPEN  CLOSE
+ARCH_Door_Entrance_32 90.0 0.0
+ARCH_Door_Living_33 -20.0 80.0
+ARCH_Door_Kitchen_34 60.0 -50.0
+ARCH_Door_Bedroom_35 -50.0 45.0
+ARCH_Door_Bath_36 -50.0 45.0
+ARCH_Door_Closet_37 -35.0 85.0
+ARCH_Door_HallDoor_38 10.0 -90.0
+ARCH_Door_Basement_39 45.0 -50.0
+BSMT_Door_P1_MainCorridor_231 45.0 -50.0
+BSMT_Door_Electrical_237 -55.0 40.0
+BSMT_Door_Storage_233 -50.0 55.0
+BSMT_Door_Workshop_235 -50.0 45.0

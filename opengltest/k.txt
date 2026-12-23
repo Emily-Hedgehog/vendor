@@ -1,0 +1,56 @@
+        // view/projection transformations
+        glm::mat4 projection = glm::perspective(glm::radians(playercam->Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 view = playercam->GetViewMatrix();
+        shader.use();
+        shader.setMat4("projection", projection);
+        shader.setMat4("view", view);
+        shader.setVec3("spotLight.position",playercam->Position);
+        shader.setBool("spotLightEnabled", flash_open);
+        shader.setVec3("spotLight.direction",playercam->Front);
+
+        outlineShader.use();
+        outlineShader.setMat4("projection", projection);
+        outlineShader.setMat4("view", view);
+
+        shader.use();
+        //std::cout<<"Current:"<<currentInteract<<std::endl;
+        if (doormode != IntMODE::KEEP)
+            loader->interacts[currentInteract] = doormode == IntMODE::ON ? 1 : 0;
+        loader->update(currentFrame);
+        loader->getGlobalMatrix(loader->rootnode);
+        loader->draw(shader,outlineShader,playercam);
+
+
+//         JPH::RayCastResult hit;
+//         if (loader->phymachine.ray_cast(
+//             playercam->Position,
+//             playercam->Front,
+//             10.0f,
+//             hit))
+//         {
+//             auto it  =loader->phymachine.map.find(hit.mBodyID);
+//             std::cout << "Hit Body ID: "
+//                     << it->second
+  
+//  << "     Hit distance fraction: "
+//                     << hit.mFraction
+//                     << "\r";
+//         }
+
+        //std::cout<<"X: "<<playercam->Position.x <<" Y :"<<playercam->Position.y<<" Z: "<<playercam->Position.z<<"\r";
+
+        if (loader->choosenNode != nullptr)
+            currentInteract = loader->choosenNode->name;
+        skyshader.use();
+        drawSkyBox(skyshader, skyboxVAO, textureId,view, projection);
+
+        //渲染FBO到主主窗口
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+
+        glBlitFramebuffer(
+            0, 0, 2000, 1200,
+            0, 0, 2000, 1200,
+            GL_COLOR_BUFFER_BIT,
+            GL_NEAREST
+        );

@@ -1,0 +1,33 @@
+{
+  "interacts": {
+    "ARCH_Door_Entrance_32": { "tag": "door", "state": false },
+    "ARCH_Door_Living_33": { "tag": "door", "state": false },
+    "ARCH_Door_Kitchen_34": { "tag": "door", "state": false },
+    "ARCH_Door_Bedroom_35": { "tag": "door", "state": false },
+    "ARCH_Door_Bath_36": { "tag": "door", "state": false },
+    "ARCH_Door_Closet_37": { "tag": "door", "state": false },
+    "ARCH_Door_HallDoor_38": { "tag": "door", "state": false },
+    "ARCH_Door_Basement_39": { "tag": "door", "state": false },
+    "BSMT_Door_P1_MainCorridor_231": { "tag": "door", "state": false },
+    "BSMT_Door_Storage_233": { "tag": "door", "state": false },
+    "BSMT_Door_Workshop_235": { "tag": "door", "state": false },
+    "BSMT_Door_Electrical_237": { "tag": "door", "state": false },
+
+    "PROP_Corridor_Photo_3_147": { "tag": "show", "state": false },
+    "PROP_Living_Books_Floor_157": { "tag": "show", "state": false },
+    "BSMT_Prop_Workshop_Toolbox_279": { "tag": "show", "state": false },
+    "PROP_Corridor_Papers_148": {"tag": "show", "state": false},
+    "BSMT_Pipes_Main_246": {
+      "tag": "move",
+      "state": false,
+      "translation": [0.67700005, -0.99000001, -0.10400009],
+      "rotation": [0.0, 0.0, 0.0]
+    },
+    "FURN_Corridor_Console_87" :{
+      "tag": "move",
+      "state": false,
+      "translation": [0.05, 0.4, -0.05],
+      "rotation": [0.0, 0.0, 0.0]
+    }
+  }
+}

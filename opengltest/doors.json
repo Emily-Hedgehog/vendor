@@ -1,0 +1,16 @@
+{
+  "doors": {
+    "ARCH_Door_Entrance_32": { "open": 90.0, "close": 0.0 },
+    "ARCH_Door_Living_33": { "open": -20.0, "close": 80.0 },
+    "ARCH_Door_Kitchen_34": { "open": 60.0, "close": -40.0 },
+    "ARCH_Door_Bedroom_35": { "open": -50.0, "close": 45.0 },
+    "ARCH_Door_Bath_36": { "open": -50.0, "close": 45.0 },
+    "ARCH_Door_Closet_37": { "open": -35.0, "close": 85.0 },
+    "ARCH_Door_HallDoor_38": { "open": 10.0, "close": -90.0 },
+    "ARCH_Door_Basement_39": { "open": 45.0, "close": -50.0 },
+    "BSMT_Door_P1_MainCorridor_231": { "open": 45.0, "close": -50.0 },
+    "BSMT_Door_Electrical_237": { "open": -55.0, "close": 40.0 },
+    "BSMT_Door_Storage_233": { "open": -50.0, "close": 55.0 },
+    "BSMT_Door_Workshop_235": { "open": -50.0, "close": 45.0 }
+  }
+}

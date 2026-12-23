@@ -1,0 +1,29 @@
+# Local builds and generated files
+/build/
+/out/
+/cmake-build-*/
+/CMakeUserPresets.json
+/opengltest/*.exe
+/jelt_test/*.exe
+*/*.pdb
+*/*.ilk
+*/frame*.ppm
+/jelt_test/result.txt
+/jelt_test/imgui.ini
+
+# Editors and local settings
+.vs/
+.vscode/
+.idea/
+.cache/
+*.user
+*.suo
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
