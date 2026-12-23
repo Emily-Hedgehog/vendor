@@ -1,0 +1,30 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows x64 / VS 2022
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check scene data and resources
+        run: python tools/check_assets.py
+      - name: Build engine and debugger
+        shell: cmd
+        env:
+          VENDOR_VS_VERSION: '2022'
+        run: call build.cmd release
