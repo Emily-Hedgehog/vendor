@@ -473,6 +473,8 @@ class gameEngine
             if (action != GLFW_PRESS) return;
             if (key == GLFW_KEY_ESCAPE) glfwSetWindowShouldClose(w, GLFW_TRUE);
             if (key == GLFW_KEY_P && instance) instance->togglePause();
+            if (key == GLFW_KEY_SPACE && instance && !instance->paused)
+                instance->loader->phymachine.player->jumpRequested = true;
         });
         int testFrames = 0;
         while (!glfwWindowShouldClose(window))
@@ -635,6 +637,8 @@ class gameEngine
                 std::cout << "Focused: " << target.value_or("none") << std::endl;
                 if (!target || !toggleDoor(*target)) throw std::runtime_error("Entrance interaction failed");
                 toggleFlashlight();
+                // Test two jumps while the door opens, including an extra press in midair.
+                const float floorY = getPos().y;
                 // Advance the animation in simulated time, then walk through the doorway.
                 for (int tick = 0; tick < 180; ++tick) {
                     loader->update(currentFrame + tick / 60.0f);
@@ -645,12 +649,19 @@ class gameEngine
                     keys[GLFW_KEY_LEFT_SHIFT] = tick == 134 || tick == 136;
                     keys[GLFW_KEY_RIGHT_SHIFT] = tick == 138;
                     applyMovementInput(keys);
+                    if (tick == 0 || tick == 32 || tick == 67)
+                        loader->phymachine.player->jumpRequested = true;
                     const float startX = getPos().x;
                     loader->phymachine.update(1.0f / 60.0f);
+                    // At 60 Hz the 0.5 m jump reaches its sampled apex after 19 steps.
+                    if ((tick == 18 || tick == 85) && glm::abs(getPos().y - floorY - 0.5f) > 0.01f)
+                        throw std::runtime_error("Jump failed");
+                    if ((tick == 66 || tick == 133) && glm::abs(getPos().y - floorY) > 0.01f)
+                        throw std::runtime_error("Landing or airborne jump rejection failed");
                     if (tick >= 134 && tick <= 139)
                     {
-                        const float expectedStep[] = {0.0f, 0.05f, 0.10f, 0.05f, 0.10f, 0.05f};
-                        if (glm::abs(getPos().x - startX - expectedStep[tick - 134]) > 0.001f)
+                        constexpr float expectedSpeed[] = {0.0f, 3.0f, 5.0f, 3.0f, 5.0f, 3.0f};
+                        if (glm::abs(getPos().x - startX - expectedSpeed[tick - 134] / 60.0f) > 0.001f)
                             throw std::runtime_error("Walk/run transition failed");
                     }
                 }

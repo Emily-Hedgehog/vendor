@@ -3,6 +3,7 @@
 void gameEngine::togglePause()
 {
     paused = !paused;
+    loader->phymachine.player->jumpRequested = false;
     if (!desktop::smoke)
         glfwSetInputMode(window, GLFW_CURSOR, paused ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
     firstMouse = true;

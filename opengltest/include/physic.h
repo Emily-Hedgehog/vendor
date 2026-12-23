@@ -86,10 +86,11 @@ class Player
     std::shared_ptr<playerCamera>camera;
     glm::vec3 velocity;
     float walkSpeed = 3.0f;
-    float runSpeed = 6.0f;
+    float runSpeed = 5.0f;
     bool runHeld = false;
     const JPH::Vec3 gravity = JPH::Vec3(0.0f, -9.81f, 0.0f);
-    float jumpSpeed = 5.0f;
+    static constexpr float jumpHeight = 0.50f;
+    bool jumpRequested = false;
     JPH::DefaultBroadPhaseLayerFilter bpLayer;
     JPH::DefaultObjectLayerFilter dolayer;
     JPH::BodyFilter bodyFilter;
@@ -132,15 +133,19 @@ class Player
         //auto RmovDir = JPH::RVec3(movDir.x,movDir.y,movDir.z);
 
         const glm::vec3 horizontalVelocity = movDir * (runHeld ? runSpeed : walkSpeed);
-        float verticalVelocity = playerCharacter->GetLinearVelocity().GetY();//向下速度
-        if (playerCharacter->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround && verticalVelocity <= 0.0f)
+        float verticalVelocity = playerCharacter->GetLinearVelocity().GetY();
+        const bool grounded = playerCharacter->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
+        if (grounded && verticalVelocity <= 0.0f)
         {
-            verticalVelocity = 0.0f;
+            // Use the average velocity over the first step to account for gravity.
+            verticalVelocity = jumpRequested
+                ? glm::sqrt(-2.0f * gravity.GetY() * jumpHeight) + 0.5f * gravity.GetY() * deltaTime
+                : 0.0f;
         }
         else
-        {
-            verticalVelocity += gravity.GetY() * deltaTime ;
-        }
+            verticalVelocity += gravity.GetY() * deltaTime;
+        // Consume airborne presses too, so landing never triggers a delayed jump.
+        jumpRequested = false;
 
         playerCharacter->SetLinearVelocity(JPH::Vec3(
             horizontalVelocity.x,
