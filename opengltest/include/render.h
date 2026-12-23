@@ -5,7 +5,6 @@ struct DrawItem
 {
     const Mesh* pmesh;
     const Material* pmaterial;
-    bool able_interact = false;
     glm::mat4 modelMatrix;
     float viewdepth;
     const Node * currentOwner;
@@ -26,17 +25,6 @@ struct DrawItem
         auto worldposition = glm::vec3(model * glm::vec4(centerposition,1.0f));
         auto viewPos = (viewMatrix*glm::vec4{worldposition,1.0f});
         viewdepth = -viewPos.z;
-        if (currentOwner != nullptr)//NDC确认视窗内物体
-        {
-            glm::vec4 clipPos = projection * viewPos;
-
-            if (clipPos.w <= 0.0f)
-                return;
-
-            glm::vec3 ndc = glm::vec3(clipPos) / clipPos.w;
-            able_interact = std::abs(ndc.x) < 0.5f && std::abs(ndc.y) < 0.5f && ndc.z >= -0.925f && ndc.z <= 0.925f;
-            //std::cout<<"x:"<< ndc.x <<"  y: "<<ndc.y<<"  z: "<<viewdepth<<"\r";
-        }
     }
 };
 
@@ -72,18 +60,10 @@ public:
 
     void draw(Shader& shader,Shader& outlineShader,const Node** currentChoosen)
     {
-        this->getBuffer();
-        if (buffer == nullptr && raybuffer != nullptr)
-        {
-            *currentChoosen = raybuffer;
-            buffer = raybuffer;
-            if (raybuffer->name.find("DOOR"))
-            buffer = nullptr;
-        }
-            
-        else *currentChoosen = buffer;
+        // Interaction and outlines must agree, including when a wall blocks the ray.
+        buffer = raybuffer;
+        *currentChoosen = buffer;
 
-        
         std::vector<DrawItem> isChoosen;
         isChoosen.reserve(20);
 
@@ -192,7 +172,6 @@ public:
         blendItems.clear();
         buffer = nullptr;
         raybuffer = nullptr;
-        viewdepth_buffer = std::numeric_limits<float>::max();
 
     }
 
@@ -202,26 +181,8 @@ public:
     }
 
 
-    const Node* getBuffer()
-    {
-        for (const auto& item : opaqueItems)
-        {
-            if (item.able_interact)
-            {
-
-                if (viewdepth_buffer > item.viewdepth)
-                {
-                    buffer = item.currentOwner;
-                    viewdepth_buffer = item.viewdepth;
-                }
-            }
-        }
-
-        return buffer;
-    }
     std::vector<DrawItem> opaqueItems;
     std::vector<DrawItem> blendItems;
     const Node* buffer = nullptr;
     const Node* raybuffer = nullptr;
-    float viewdepth_buffer = std::numeric_limits<float>::max();
 };
