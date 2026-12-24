@@ -1,80 +1,88 @@
 {
-  "version": 5,
-  "configurePresets": [
-    {
-      "name": "windows",
-      "displayName": "Windows x64 - Visual Studio 2026",
-      "generator": "Visual Studio 18 2026",
-      "architecture": "x64",
-      "binaryDir": "${sourceDir}/build/windows",
-      "cacheVariables": {
-        "CMAKE_CONFIGURATION_TYPES": "Debug;Release"
-      }
-    },
-    {
-      "name": "windows-2022",
-      "inherits": "windows",
-      "displayName": "Windows x64 - Visual Studio 2022",
-      "generator": "Visual Studio 17 2022",
-      "binaryDir": "${sourceDir}/build/windows-2022"
-    }
-  ],
-  "buildPresets": [
-    {
-      "name": "release",
-      "configurePreset": "windows",
-      "configuration": "Release",
-      "targets": [
-        "vendor_apps"
-      ],
-      "jobs": 3
-    },
-    {
-      "name": "debug",
-      "configurePreset": "windows",
-      "configuration": "Debug",
-      "targets": [
-        "vendor_apps"
-      ],
-      "jobs": 3
-    },
-    {
-      "name": "release-2022",
-      "inherits": "release",
-      "configurePreset": "windows-2022"
-    },
-    {
-      "name": "debug-2022",
-      "inherits": "debug",
-      "configurePreset": "windows-2022"
-    }
-  ],
-  "testPresets": [
-    {
-      "name": "release",
-      "configurePreset": "windows",
-      "configuration": "Release",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "debug",
-      "configurePreset": "windows",
-      "configuration": "Debug",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "release-2022",
-      "inherits": "release",
-      "configurePreset": "windows-2022"
-    },
-    {
-      "name": "debug-2022",
-      "inherits": "debug",
-      "configurePreset": "windows-2022"
-    }
-  ]
+    "version": 5,
+    "configurePresets": [
+        {
+            "name": "windows",
+            "displayName": "Windows x64 - Visual Studio 2026",
+            "generator": "Visual Studio 18 2026",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/build/windows",
+            "cacheVariables": {
+                "CMAKE_CONFIGURATION_TYPES": "Debug;Release"
+            }
+        },
+        {
+            "name": "windows-2022",
+            "inherits": "windows",
+            "displayName": "Windows x64 - Visual Studio 2022",
+            "generator": "Visual Studio 17 2022",
+            "binaryDir": "${sourceDir}/build/windows-2022"
+        },
+        {
+            "name": "a",
+            "description": "",
+            "displayName": "",
+            "inherits": [
+                "windows"
+            ]
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "release",
+            "configurePreset": "windows",
+            "configuration": "Release",
+            "targets": [
+                "vendor_apps"
+            ],
+            "jobs": 3
+        },
+        {
+            "name": "debug",
+            "configurePreset": "windows",
+            "configuration": "Debug",
+            "targets": [
+                "vendor_apps"
+            ],
+            "jobs": 3
+        },
+        {
+            "name": "release-2022",
+            "inherits": "release",
+            "configurePreset": "windows-2022"
+        },
+        {
+            "name": "debug-2022",
+            "inherits": "debug",
+            "configurePreset": "windows-2022"
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "release",
+            "configurePreset": "windows",
+            "configuration": "Release",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "debug",
+            "configurePreset": "windows",
+            "configuration": "Debug",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "release-2022",
+            "inherits": "release",
+            "configurePreset": "windows-2022"
+        },
+        {
+            "name": "debug-2022",
+            "inherits": "debug",
+            "configurePreset": "windows-2022"
+        }
+    ]
 }
