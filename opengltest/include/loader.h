@@ -136,6 +136,7 @@ class Loader
 
             lightCollection.add(*node);
         }
+        updateTransforms(*rootnode, 0.0f);
         phymachine.system.OptimizeBroadPhase();
     }
 
@@ -161,6 +162,7 @@ class Loader
             return;
 
         // 先处理当前节点关联的 Mesh
+        mynode->id = nextNodeId++;
         mynode->name = node->mName.C_Str();
         mynode->localTransform = convertMatrix(node->mTransformation);//矩阵格式转换，保留本地矩阵
         mynode->children = std::vector<std::unique_ptr<Node>>(node->mNumChildren);//子结点分配
@@ -241,54 +243,35 @@ class Loader
     }
 
 
-    void getGlobalMatrix(std::unique_ptr<Node>& rootnode)
+    // Compute once per physics step. Both the renderer and Jolt use this accepted pose.
+    void updateTransforms(Node& parent, float dt, bool inherited = false)
     {
-        for (auto& child : rootnode->children)//只更新带有变换矩阵的结点的子结点
+        for (auto& ptr : parent.children)
         {
-            if (child->tag == CONF_TAG::DOOR)
+            Node& child = *ptr;
+            if (inherited || child.has_amm)
             {
-                child->modelMatrix = rootnode->modelMatrix * child->localTransform ;
-                auto config = zzz_h_uuu::any_cast<std::shared_ptr<config_v<door_config>>>(child->config);
-                auto& is_opened = config->is_opened;
-
-                is_opened = doorMap.find(child->name) != doorMap.end()
-                    ? doorMap[child->name]
-                    : false;
-                child->modelMatrix = child->modelMatrix * config->change_mode(currenttime);
-                for (auto& grandchild : child->children)
+                const auto initial = initialNodeModelMatrixMap.find(child.name);
+                const glm::mat4 base = initial == initialNodeModelMatrixMap.end()
+                    ? parent.modelMatrix * child.localTransform : initial->second;
+                child.modelMatrix = base;
+                if (child.tag == CONF_TAG::DOOR)
                 {
-                    grandchild->modelMatrix = child->modelMatrix * grandchild->localTransform;
+                    const auto handle = zzz_h_uuu::any_cast<std::shared_ptr<config_v<door_config>>>(child.config);
+                    auto& door = static_cast<door_config&>(*handle);
+                    door.is_opened = doorMap.at(child.name);
+                    child.modelMatrix = base * door.advance(dt, [&](const glm::mat4& candidate) {
+                        return phymachine.overlapsPlayer(child.id, base * candidate);
+                    });
                 }
-            }
+                else if (child.tag == CONF_TAG::SHOW && showMap.at(child.name))
+                    child.modelMatrix = glm::mat4(0.0f);
+                else if (child.tag == CONF_TAG::MOVE && moveMap.at(child.name))
+                    child.modelMatrix = base * moveTransformMap.at(child.name);
 
-            if (child->tag == CONF_TAG::SHOW)
-            {
-                child->modelMatrix = child->modelMatrix;
-                auto config = zzz_h_uuu::any_cast<std::shared_ptr<config_v<show_config>>>(child->config);
-                config->is_opened = showMap.find(child->name) != showMap.end()
-                    ? showMap[child->name]
-                    : false;
-                child->modelMatrix = child->modelMatrix * config->change_mode(currenttime);
-                for (auto& grandchild : child->children)
-                {
-                    grandchild->modelMatrix = child->modelMatrix * grandchild->localTransform;
-                }
+                if (child.has_amm) phymachine.syncBody(child.id, child.modelMatrix);
             }
-
-            if (child->tag == CONF_TAG::MOVE)
-            {
-                
-                auto config = zzz_h_uuu::any_cast<std::shared_ptr<config_v<move_config>>>(child->config);
-                config->is_opened = moveMap[child->name];
-                child->modelMatrix = rootnode->modelMatrix * child->localTransform * config->change_mode(currenttime);
-
-                for (auto& grandchild : child->children)
-                {
-                    grandchild->modelMatrix = child->modelMatrix * grandchild->localTransform;
-                }
-                
-            }
-            getGlobalMatrix(child);
+            updateTransforms(child, dt, inherited || child.has_amm);
         }
     }
 
@@ -351,23 +334,12 @@ class Loader
         return Mesh(std::move(v_ver), std::move(v_ind), mesh->mMaterialIndex,aabb);
     }
 
-    #ifdef LOADER_DBG
-    void draw(Shader& shader,Shader& outlineShader,const Camera& camera)
-    {
-        auto viewMatrix = camera.GetViewMatrix();
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        CollectDrawItems(rootnode, viewMatrix,projection);
-        //draw choosenNode
-        renderer.draw(shader,outlineShader,&this->choosenNode);
-    }
-    #endif
-    
     void draw(Shader& shader,Shader& outlineShader,const Camera& camera)
     {
         
         auto viewMatrix = camera.GetViewMatrix();
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        CollectDrawItems(rootnode, viewMatrix,projection,this->rayChoosenName);
+        CollectDrawItems(rootnode, viewMatrix,projection,focusedId());
         renderer.draw(shader,outlineShader,&this->choosenNode);
     }
 
@@ -377,102 +349,29 @@ class Loader
         lightCollection.update(shader, camera.Position);
         auto viewMatrix = camera.GetViewMatrix();
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        CollectDrawItems(rootnode, viewMatrix,projection,rayChoosenName);
+        CollectDrawItems(rootnode, viewMatrix,projection,focusedId());
         renderer.draw(shader,outlineShader,&this->choosenNode);
     }
 
-    void update(float time)
+    void step(float dt)
     {
-        currenttime = time;
+        updateTransforms(*rootnode, dt);
+        phymachine.update(dt);
     }
 
     void close_machine()
     {
-        for (auto& node : rootnode->children[0]->children[0]->children)
-        {
-            phymachine.removebody(node->bodyID);
-        }
+        focus = {};
+        phymachine.clearBodies();
     }
-    
-    void getRay(playerCamera& camera)
+
+    void getRay(const playerCamera& camera)
     {
-        JPH::RayCastResult hit;
-        phymachine.ray_cast(
-            camera.Position,
-                camera.Front,
-                10.0f,
-                hit);
-        //auto it  = phymachine.StaticMap.find(hit.mBodyID);
-        auto it_d = phymachine.DynamicMap.find(hit.mBodyID);//目前只识别动态（可交互）物体
-        // if (it != phymachine.StaticMap.end())
-        // {
-        //     rayChoosenName = phymachine.StaticMap[hit.mBodyID];
-        // }
-        //else 
-        if (it_d != phymachine.DynamicMap.end())
-        {
-            rayChoosenName = phymachine.DynamicMap[hit.mBodyID].first;
-        }
-        else rayChoosenName = "#Empty";
+        focus = phymachine.castRay(camera.Position, camera.Front, 10.0f);
     }
 
     private:
     #ifdef LOADER_DBG
-    void CollectDrawItems(
-    std::unique_ptr<Node>& node,
-    const glm::mat4& viewMatrix,
-    const glm::mat4& projection,
-    const Node* currentOwner = nullptr,
-    const glm::mat4& model = glm::mat4(1.0f)
-    )
-    //遍历node树，创建drawitem
-    //model为临时运算的局部矩阵，仅用于带动画的node及其子node
-    {
-
-        
-        auto global_model = node->modelMatrix;
-
-        if (node->has_amm == true)//local matrix for moving nodes's children
-        {
-            global_model = node->localTransform * model;
-            auto config = node->getConfig<door_config>(); 
-            config->is_opened = showMap.find(config->name) != showMap.end()
-                ? showMap[config->name]
-                : false;
-            global_model = global_model * config->change_mode(currenttime);
-        }
-        
-        #ifdef LOADER_DBG
-        for (const auto& doorname : this->door)
-        {
-            if (doorname == node->name)
-            {
-                printNodeBoundingBox(node.get());
-            }
-        }
-        #endif
-        //导出所有想要绘制的物体
-
-        if (node->able_interact)//对于可交互对象，导出其指针，并将其与其子节点的全部网格的currentOwner设置为其本身
-        {
-            currentOwner = node.get();
-        }
-
-        if (node->hasIndices)
-        {
-            for(auto index : node->meshIndices)
-            {
-                auto& node_mesh = meshes[index];
-                renderer.add(currentOwner,node_mesh,materials[node_mesh.materialIndex],global_model,viewMatrix,projection);
-            }
-        }
-
-        for(auto& pnode : node->children)//子结点使用同一currentowner
-        {
-            CollectDrawItems(pnode,viewMatrix,projection,currentOwner,global_model);
-        }
-    }
-
     void printNodeBoundingBox(const Node* node)
     {
         glm::vec3 minBound(
@@ -631,16 +530,19 @@ class Loader
     std::unique_ptr<Node>& node,
     const glm::mat4& viewMatrix,
     const glm::mat4& projection,
-    const std::string& RaybufferName,
+    NodeId focusId,
     const Node* currentOwner = nullptr
     )
     //遍历node树，创建drawitem
     {
         if (node->modelMatrix == glm::mat4{0.0f})return;
         
-        if (node->name == RaybufferName)
+        if (node->id == focusId)
         {
             renderer.raybuffer = node.get();
+            #ifdef LOADER_DBG
+            if (node->tag == CONF_TAG::DOOR) printNodeBoundingBox(node.get());
+            #endif
         }
 
         auto global_model = node->modelMatrix;
@@ -663,7 +565,7 @@ class Loader
 
         for(auto& pnode : node->children)//子结点使用同一currentowner
         {
-            CollectDrawItems(pnode,viewMatrix,projection,RaybufferName,currentOwner);
+            CollectDrawItems(pnode,viewMatrix,projection,focusId,currentOwner);
         }
     }
 
@@ -761,6 +663,7 @@ class Loader
     public:
     std::unique_ptr<Node>rootnode;
     private:
+    NodeId nextNodeId = 1;
     std::unordered_map<TextureKey, Texture,TextureKeyHash,TextureKeyEq> textureCache;
     std::vector<Material>materials;
     std::unordered_map<std::string, glm::mat4> initialNodeModelMatrixMap;
@@ -827,11 +730,11 @@ class Loader
     }
 
     bool is_red = false;
-    float currenttime;
     const Node* choosenNode = nullptr;
     lights lightCollection;
     physicMachine phymachine;
-    std::string rayChoosenName = "#Empty";
+    RayHit focus;
+    NodeId focusedId() const { return focus.status == RayStatus::Target ? focus.node : 0; }
     std::unordered_map<std::string, bool>doorMap;
     std::unordered_map<std::string, bool>showMap;
     std::unordered_map<std::string, bool>moveMap;

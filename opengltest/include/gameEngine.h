@@ -16,7 +16,9 @@
 #include<loader.h>
 #include<skybox.h>
 #include<textrender.h>
+#include<algorithm>
 #include<bitset>
+#include<cstdint>
 #include<optional>
 #include<string>
 #include<vector>
@@ -69,9 +71,9 @@ class gameEngine
         return Keyreleasedthismoment[key];
     }
 
-    float getRunTime()//get real time(s)
+    float getRunTime() // Elapsed simulation time in seconds, excluding pauses.
     {
-        return currentFrame;
+        return static_cast<float>(currentFrame);
     }
 
     float getDeltaTime() const
@@ -81,10 +83,12 @@ class gameEngine
 
     std::optional<std::string> FocusedObj()//get choosed object,use for interact
     {
-        if (loader->rayChoosenName == "#Empty")return std::nullopt;
-
-        return std::optional<std::string>(loader->rayChoosenName);
+        const auto& hit = loader->focus;
+        if (hit.status != RayStatus::Target) return std::nullopt;
+        return hit.name;
     }
+
+    const RayHit& getFocusHit() const { return loader->focus; }
 
     std::optional<std::string> getFocusedObject()
     {
@@ -179,39 +183,17 @@ class gameEngine
     }
 
     bool get_obj(float distance)
-    //Use after 'FocusedObj()'
-    //when got it successfully,return true;return false when the object is too far from the camera,
-    //the max distance is configured by arg.
     {
-        JPH::RayCastResult result;
-        if (!loader->phymachine.ray_cast(playercam->Position, playercam->Front, distance,result))
-            return false;
-        auto iter = loader->phymachine.DynamicMap.find(result.mBodyID);
-        if (iter == loader->phymachine.DynamicMap.end())
-        {
-            std::cout<<"Error:"<< "Choosen object is not allowed for getting,name:"<<loader->phymachine.StaticMap[result.mBodyID]<<std::endl;
-            return false;
-        }
-
-        if (!loader->setShowState(iter->second.first, true))
-            return false;
-        return true;
+        const auto& hit = getFocusHit();
+        return hit.usable(distance) && loader->setShowState(hit.name, true);
     }
 
     bool setMoveMode(float distance)
     {
-        JPH::RayCastResult result;
-        if (!loader->phymachine.ray_cast(playercam->Position, playercam->Front, distance,result))
-            return false;
-        auto iter = loader->phymachine.DynamicMap.find(result.mBodyID);
-        if (iter == loader->phymachine.DynamicMap.end())
-        {
-            std::cout<<"Error:"<< "Choosen object is not allowed for getting,name:"<<loader->phymachine.StaticMap[result.mBodyID]<<std::endl;
-            return false;
-        }
-        loader->setMoveState(iter->second.first);
-        return true;
+        const auto& hit = getFocusHit();
+        return hit.usable(distance) && loader->setMoveState(hit.name);
     }
+
     private:
     std::bitset<512> Keypressed;
     std::bitset<512> Keypressedthismoment;//在此帧第一次被按下
@@ -258,7 +240,30 @@ class gameEngine
     unsigned int loadTexture(const char *path);
     void framebuffer_size_callback(GLFWwindow* window, int width, int height);
     void processInput_p(GLFWwindow *window);
+    struct FixedClock
+    {
+        static constexpr double step = 1.0 / 60.0;
+        double remainder = 0.0;
+        uint64_t dropped = 0;
+
+        int consume(double elapsed)
+        {
+            remainder += std::max(0.0, elapsed);
+            const auto whole = static_cast<uint64_t>(remainder / step + 1e-9);
+            remainder = std::max(0.0, remainder - whole * step);
+            const int count = int(std::min<uint64_t>(whole, 4));
+            dropped += whole - count;
+            return count;
+        }
+    } clock;
+    void advancePhysics(double elapsed);
+    void checkPhysics(const RayHit& entrance);
+    bool paused = false;
+    void togglePause();
+    void presentScene(int width, int height);
+    void drawPausePanel(int width, int height);
     void high_level_processInput(GLFWwindow *window);
+    void applyMovementInput(const std::bitset<512>& keys);
     void mouse_callback(GLFWwindow* window, double xposIn, double yposIn);
     void scroll_callback_p(GLFWwindow* window, double xoffset, double yoffset);
     void mouse_callback_p(GLFWwindow* window, double xposIn, double yposIn);
@@ -279,8 +284,8 @@ class gameEngine
 
     // timing
     float deltaTime = 0.0f;
-    float lastFrame = 0.0f;
-    float currentFrame = 0.0f;
+    double lastFrame = 0.0;
+    double currentFrame = 0.0;
 
     //射线检测命中的物体
     std::string currentInteract = "";
@@ -463,14 +468,17 @@ class gameEngine
         );
         game.onStart(*this);
         glfwSwapInterval(1);
-        lastFrame = static_cast<float>(glfwGetTime());
+        lastFrame = glfwGetTime();
+        glfwSetKeyCallback(window, [](GLFWwindow* w, int key, int, int action, int) {
+            if (action != GLFW_PRESS) return;
+            if (key == GLFW_KEY_ESCAPE) glfwSetWindowShouldClose(w, GLFW_TRUE);
+            if (key == GLFW_KEY_P && instance) instance->togglePause();
+            if (key == GLFW_KEY_SPACE && instance && !instance->paused)
+                instance->loader->phymachine.player->jumpRequested = true;
+        });
         int testFrames = 0;
         while (!glfwWindowShouldClose(window))
         {
-            //Time record
-            currentFrame = static_cast<float>(glfwGetTime());
-            deltaTime = desktop::smoke ? 1.0f / 60.0f : std::clamp(currentFrame - lastFrame, 0.0001f, 0.05f);
-            lastFrame = currentFrame;
             #ifdef CAMERA_P
             high_level_processInput(window);
             #else
@@ -481,6 +489,18 @@ class gameEngine
             // ------
             int outputWidth, outputHeight;
             glfwGetFramebufferSize(window, &outputWidth, &outputHeight);
+            if (paused)
+            {
+                // Keep the last completed scene intact, including during window resizes.
+                presentScene(outputWidth, outputHeight);
+                drawPausePanel(outputWidth, outputHeight);
+                glfwSwapBuffers(window);
+                glfwWaitEvents();
+                continue;
+            }
+            const double now = glfwGetTime();
+            advancePhysics(desktop::smoke ? FixedClock::step : now - lastFrame);
+            lastFrame = now;
             glBindFramebuffer(GL_FRAMEBUFFER, sceneFBO);
 
             glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
@@ -514,44 +534,10 @@ class gameEngine
             //std::cout<<"Current:"<<currentInteract<<std::endl;
             if (doormode != IntMODE::KEEP)
                 loader->setDoorState(currentInteract, doormode == IntMODE::ON);
-            loader->update(currentFrame);
-            loader->getGlobalMatrix(loader->rootnode);
             loader->draw(*shader,*outlineShader,camera);
-
-
-        //         JPH::RayCastResult hit;
-        //         if (loader->phymachine.ray_cast(
-        //             camera.Position,
-        //             camera.Front,
-        //             10.0f,
-        //             hit))
-        //         {
-        //             auto it  =loader->phymachine.map.find(hit.mBodyID);
-        //             std::cout << "Hit Body ID: "
-        //                     << it->second
-        
-        //  << "     Hit distance fraction: "
-        //                     << hit.mFraction
-        //                     << "\r";
-        //         }
-
-            //std::cout<<"X: "<<camera.Position.x <<" Y :"<<camera.Position.y<<" Z: "<<camera.Position.z<<"\r";
-
-            if (loader->choosenNode != nullptr)
-                currentInteract = loader->choosenNode->name;
+            currentInteract = getFocusedObject().value_or("");
             skyshader->use();
             drawSkyBox(*skyshader, skyboxVAO, textureId,view, projection);
-
-            //渲染FBO到主主窗口
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-
-            glBlitFramebuffer(
-                0, 0, SCR_WIDTH, SCR_HEIGHT,
-                0, 0, outputWidth, outputHeight,
-                GL_COLOR_BUFFER_BIT,
-                GL_NEAREST
-            );
             #else
             // view/projection transformations
             glm::mat4 projection = glm::perspective(glm::radians(playercam->Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
@@ -570,17 +556,6 @@ class gameEngine
             shader->use();
             //std::cout<<"Current:"<<currentInteract<<std::endl;
 
-            loader->update(currentFrame);//update time
-
-            loader->phymachine.update(deltaTime);
-            
-            
-            loader->getRay(*playercam);
-
-            // top-level game logic runs after the current frame's ray target is refreshed
-            
-
-            loader->getGlobalMatrix(loader->rootnode);
             loader->draw(*shader,*outlineShader,*playercam);
             glDisable(GL_DEPTH_TEST);
             game.onUpdate(*this);
@@ -590,29 +565,13 @@ class gameEngine
             
 //            textrender->render(*textshader,caminfo.str(),glm::vec3(0.9f,0.9f,0.9f),60.0f,1150.0f,0.5f);
             
-            if (loader->choosenNode != nullptr)
-                currentInteract = loader->choosenNode->name;
+            currentInteract = getFocusedObject().value_or("");
             skyshader->use();
             drawSkyBox(*skyshader, skyboxVAO, textureId,view, projection);
-
-            //渲染FBO到主主窗口
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-
-            glBlitFramebuffer(
-                0, 0, SCR_WIDTH, SCR_HEIGHT,
-                0, 0, outputWidth, outputHeight,
-                GL_COLOR_BUFFER_BIT,
-                GL_NEAREST
-            );
             #endif
 
+            presentScene(outputWidth, outputHeight);
             // 绘制准星
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-            glViewport(0, 0, outputWidth, outputHeight);
-
-            glDisable(GL_DEPTH_TEST);
             //textrender.render(textshader, "Hello world", glm::vec3(1.0f,1.0f,1.0f), 25.0f, 25.0f, 1.0f);
 
             glUseProgram(crossShader->ID);
@@ -638,20 +597,41 @@ class gameEngine
             if (desktop::smoke && ++testFrames == 12)
             {
                 desktop::checkFrame(window);
+                const RayHit entrance = getFocusHit();
                 const auto target = getFocusedObject();
                 std::cout << "Focused: " << target.value_or("none") << std::endl;
                 if (!target || !toggleDoor(*target)) throw std::runtime_error("Entrance interaction failed");
                 toggleFlashlight();
+                // Test two jumps while the door opens, including an extra press in midair.
+                const float floorY = getPos().y;
                 // Advance the animation in simulated time, then walk through the doorway.
                 for (int tick = 0; tick < 180; ++tick) {
-                    loader->update(currentFrame + tick / 60.0f);
-                    loader->getGlobalMatrix(loader->rootnode);
-                    if (tick >= 135) playercam->ProcessKeyboard(FORWARD);
-                    loader->phymachine.update(1.0f / 60.0f);
+                    // Check actual displacement on the flat approach to the doorway.
+                    std::bitset<512> keys;
+                    keys[GLFW_KEY_W] = tick >= 135;
+                    keys[GLFW_KEY_LEFT_SHIFT] = tick == 134 || tick == 136;
+                    keys[GLFW_KEY_RIGHT_SHIFT] = tick == 138;
+                    applyMovementInput(keys);
+                    if (tick == 0 || tick == 32 || tick == 67)
+                        loader->phymachine.player->jumpRequested = true;
+                    const float startX = getPos().x;
+                    advancePhysics(FixedClock::step);
+                    // At 60 Hz the 0.5 m jump reaches its sampled apex after 19 steps.
+                    if ((tick == 18 || tick == 85) && glm::abs(getPos().y - floorY - 0.5f) > 0.01f)
+                        throw std::runtime_error("Jump failed");
+                    if ((tick == 66 || tick == 133) && glm::abs(getPos().y - floorY) > 0.01f)
+                        throw std::runtime_error("Landing or airborne jump rejection failed");
+                    if (tick >= 134 && tick <= 139)
+                    {
+                        constexpr float expectedSpeed[] = {0.0f, 3.0f, 5.0f, 3.0f, 5.0f, 3.0f};
+                        if (glm::abs(getPos().x - startX - expectedSpeed[tick - 134] / 60.0f) > 0.001f)
+                            throw std::runtime_error("Walk/run transition failed");
+                    }
                 }
                 std::cout << "Position after entry: " << glm::to_string(getPos()) << std::endl;
                 if (!(getPos().x > 0.3f && getPos().y > 0.8f && flashlightEnabled()))
                     throw std::runtime_error("Entrance walkthrough failed");
+                checkPhysics(entrance);
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
             glfwSwapBuffers(window);
