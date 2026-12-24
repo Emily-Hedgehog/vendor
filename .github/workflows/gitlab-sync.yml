@@ -1,0 +1,75 @@
+name: Sync main to GitLab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitlab-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Emily-Hedgehog/vendor' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: gitlab-sync
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the latest main without checking out project files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init --quiet --bare "$RUNNER_TEMP/sync.git"
+          cd "$RUNNER_TEMP/sync.git"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export HEADER="Authorization: Basic $auth"
+          git --config-env=http.extraHeader=HEADER fetch --quiet --no-tags \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main:refs/heads/source
+
+      - name: Preserve GitLab history and push master
+        shell: bash
+        env:
+          TARGET: ${{ secrets.GITLAB_REPOSITORY }}
+          WRITE_TOKEN: ${{ secrets.GITLAB_WRITE_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sync.git"
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$TARGET" == https://* && -n "$WRITE_TOKEN" ]] || fail "Missing GitLab environment secrets."
+
+          # Never expose private URLs, branch contents or remote messages in public logs.
+          auth=$(printf 'oauth2:%s' "$WRITE_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export HEADER="Authorization: Basic $auth"
+          unset WRITE_TOKEN
+          remote_git() {
+            git -c http.followRedirects=false --config-env=http.extraHeader=HEADER "$@" >/dev/null 2>&1
+          }
+          remote_git fetch --no-tags "$TARGET" refs/heads/master:refs/heads/target ||
+            fail "Cannot fetch GitLab master. Check connectivity, repository URL and token expiry."
+
+          if git merge-base --is-ancestor source target; then
+            echo "GitLab already contains GitHub main."
+            exit 0
+          fi
+          if git merge-base --is-ancestor target source; then
+            next=$(git rev-parse source)
+          else
+            tree=$(git merge-tree --write-tree target source 2>/dev/null) ||
+              fail "Cannot merge automatically. Resolve the conflict on GitLab, then rerun."
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            next=$(git commit-tree "$tree" -p target -p source \
+              -m "Sync GitHub main at $(git rev-parse --short source) into GitLab master")
+          fi
+          remote_git push "$TARGET" "$next:refs/heads/master" ||
+            fail "Push rejected. Check master permissions or rerun if GitLab changed."
+          echo "Synced GitHub main at $(git rev-parse source) to GitLab master."
