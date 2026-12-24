@@ -4,6 +4,7 @@
 #include<material.h>
 #include<config.h>
 #include <memory>
+#include<cstdint>
 #include<Jolt/Jolt.h>
 
 #include <Jolt/RegisterTypes.h>
@@ -283,8 +284,11 @@ class Mesh
 };
 
 
+using NodeId = uint32_t; // Scene-local, immutable after import. Zero is unbound.
+
 struct Node 
 {
+    NodeId id = 0;
     Node() = default;
     ~Node() = default;
     std::string name;
@@ -296,6 +300,6 @@ struct Node
     bool has_amm = false;
     zzz_h_uuu::zany config;
     CONF_TAG tag;
-    JPH::BodyID bodyID;
+
 
 };
