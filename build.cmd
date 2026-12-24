@@ -15,8 +15,8 @@ set "versions=[17.0,19.0)"
 if "%VENDOR_VS_VERSION%"=="2022" set "versions=[17.0,18.0)"
 if "%VENDOR_VS_VERSION%"=="2026" set "versions=[18.0,19.0)"
 pushd "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer" || goto missing
-for /f "usebackq delims=" %%I in (`vswhere.exe -latest -products * -version "%versions%" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath`) do set "vsroot=%%I"
-for /f "usebackq delims=." %%I in (`vswhere.exe -latest -products * -version "%versions%" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationVersion`) do if "%%I"=="17" set "suffix=-2022"
+for /f "usebackq delims=" %%I in (`.\vswhere.exe -latest -products * -version "%versions%" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath`) do set "vsroot=%%I"
+for /f "usebackq delims=." %%I in (`.\vswhere.exe -latest -products * -version "%versions%" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationVersion`) do if "%%I"=="17" set "suffix=-2022"
 popd
 if not defined vsroot goto missing
 set "tools=%vsroot%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin"

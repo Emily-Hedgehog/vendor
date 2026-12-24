@@ -2,5 +2,5 @@
 out vec4 fragcolor;
 void main()
 {
-    fragcolor = vec4(0.04, 0.28, 0.26, 1.0);
+    fragcolor = vec4(0.25, 0.95, 0.80, 1.0);
 }
