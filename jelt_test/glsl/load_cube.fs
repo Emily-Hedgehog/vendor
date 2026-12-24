@@ -1,6 +1,7 @@
 #version 330 core
 
 out vec4 FragColor;
+uniform float amblightIntensity;
 
 in VS_OUT
 {
@@ -415,7 +416,7 @@ void main()
     // 第一版仅用简单环境光近似。
     // 后续会由 IBL 替代。
     vec3 ambient =
-        vec3(0.3) * baseColor.rgb * ao;
+        vec3(amblightIntensity) * baseColor.rgb * ao;
 
 
     // --------------------------------------

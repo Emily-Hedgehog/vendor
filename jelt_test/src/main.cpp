@@ -20,12 +20,12 @@
 #include<imgui.h>
 #include<imgui_impl_glfw.h>
 #include<imgui_impl_opengl3.h>
-//#define CAMERA_P
+
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
 void processInput(GLFWwindow *window);
-unsigned int loadTexture(const char *path);
+
 
 // settings
 enum class IntMODE 
@@ -36,13 +36,13 @@ enum class IntMODE
 };
 
 // camera
-Camera camera(glm::vec3(4.2f, 1.5f, -1.0f), glm::vec3(0, 1, 0), -65.0f, -7.0f);
+Camera camera(glm::vec3(4.2f, 2.25f, -1.0f), glm::vec3(0, 1, 0), -65.0f, -15.0f);
 float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
 bool firstMouse = true;
 bool debuggerMouseMode = true;
 constexpr char DEBUGGER_FONT_PATH[] = "C:/Windows/Fonts/msyh.ttc";
-constexpr float DEBUGGER_FONT_SIZE = 24.0f;
+
 
 //Player camera
 std::shared_ptr<playerCamera> playercam(std::make_shared<playerCamera>((glm::vec3(
@@ -75,8 +75,7 @@ static IntMODE doormode = IntMODE::KEEP;
 // ---------------------------------------------------------------------------------------------------------
 void processInput(GLFWwindow *window)
 {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
+
 
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         camera.ProcessKeyboard(FORWARD, deltaTime);
@@ -86,27 +85,6 @@ void processInput(GLFWwindow *window)
         camera.ProcessKeyboard(LEFT, deltaTime);
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         camera.ProcessKeyboard(RIGHT, deltaTime);
-    if (glfwGetKey(window,GLFW_KEY_E) == GLFW_PRESS)
-        flash_open = true;
-    if (glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS)
-        doormode = IntMODE::ON;
-    if (glfwGetKey(window, GLFW_KEY_G) == GLFW_PRESS)
-        doormode = IntMODE::OFF;
-}
-
-void processInput_p(GLFWwindow *window)
-{
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        playercam->ProcessKeyboard(FORWARD);
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        playercam->ProcessKeyboard(BACKWARD);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        playercam->ProcessKeyboard(LEFT);
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        playercam->ProcessKeyboard(RIGHT);
     if (glfwGetKey(window,GLFW_KEY_E) == GLFW_PRESS)
         flash_open = true;
     if (glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS)
@@ -150,44 +128,11 @@ void mouse_callback(GLFWwindow* window, double xposIn, double yposIn)
     camera.ProcessMouseMovement(xoffset, yoffset);
 }
 
-void mouse_callback_p(GLFWwindow* window, double xposIn, double yposIn)
-{
-    if (debuggerMouseMode)
-        return;
-
-    float xpos = static_cast<float>(xposIn);
-    float ypos = static_cast<float>(yposIn);
-
-    if (firstMouse)
-    {
-        lastX = xpos;
-        lastY = ypos;
-        firstMouse = false;
-    }
-
-    float xoffset = xpos - lastX;
-    float yoffset = lastY - ypos; // reversed since y-coordinates go from bottom to top
-
-    lastX = xpos;
-    lastY = ypos;
-
-    playercam->ProcessMouseMovement(xoffset, yoffset);
-}
-
-// glfw: whenever the mouse scroll wheel scrolls, this callback is called
-// ----------------------------------------------------------------------
 void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
     if (debuggerMouseMode)
         return;
     camera.ProcessMouseScroll(static_cast<float>(yoffset));
-}
-
-void scroll_callback_p(GLFWwindow* window, double xoffset, double yoffset)
-{
-    if (debuggerMouseMode)
-        return;
-    playercam->ProcessMouseScroll(static_cast<float>(yoffset));
 }
 
 GLuint sceneFBO;
@@ -216,8 +161,8 @@ void initSceneFBO()
     );
 
     // 纹理参数
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -261,514 +206,185 @@ void initSceneFBO()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void drawDebugger(Loader& loader)
-{
-    ImGui::SetNextWindowPos(ImVec2(0, 0));
-    ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
-    ImGui::Begin("物体调试器", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    ImGui::TextUnformatted(debuggerMouseMode ? "F1  进入场景移动模式" : "F1  返回面板编辑");
-    ImGui::TextUnformatted("WASD  移动    鼠标  转向    Esc  退出");
-    ImGui::Separator();
 
-    auto config = loader.selectedDebugTransform();
-    const Node* selectedNode = loader.selectedDebugNode;
-    if (config == nullptr || selectedNode == nullptr)
-    {
-        ImGui::TextUnformatted("准星未选中可调试的家具或道具");
-        ImGui::End();
-        return;
-    }
+#include <chrono>
+#include "editor_ui.h"
 
-    ImGui::Text("物体名称：%s", selectedNode->name.c_str());
-    bool changed = false;
-    changed |= ImGui::SliderFloat3("平移", glm::value_ptr(config->translation), -5.0f, 5.0f);
-    changed |= ImGui::SliderFloat3("旋转", glm::value_ptr(config->rotation), -180.0f, 180.0f);
-    changed |= ImGui::SliderFloat3("缩放", glm::value_ptr(config->scale), 0.1f, 3.0f);
-
-    if (changed)
-        loader.getGlobalMatrix(loader.rootnode);
-
-    ImGui::Separator();
-    ImGui::TextUnformatted("模型矩阵");
-    const auto& matrix = selectedNode->modelMatrix;
-    for (int row = 0; row < 4; ++row)
-    {
-        ImGui::Text(
-            "% .3f  % .3f  % .3f  % .3f",
-            matrix[0][row], matrix[1][row], matrix[2][row], matrix[3][row]
-        );
-    }
-
-    static std::string saveStatus;
-    if (ImGui::Button("保存模型矩阵"))
-    {
-        std::ofstream output("result.txt", std::ios::app);
-        if (output)
-        {
-            output << selectedNode->name << '\n';
-
-            const float* values = glm::value_ptr(matrix);
-            output << std::setprecision(9);
-            for (int line = 0; line < 4; ++line)
-            {
-                for (int column = 0; column < 4; ++column)
-                {
-                    if (column != 0)
-                        output << ' ';
-                    output << values[line * 4 + column];
-                }
-                output << '\n';
-            }
-        }
-        output.close();
-        saveStatus = output ? "已追加到 result.txt" : "无法写入 result.txt";
-    }
-    if (!saveStatus.empty()) ImGui::TextUnformatted(saveStatus.c_str());
-
-    ImGui::End();
+namespace studio {
+void configureUI(GLFWwindow* window){
+    IMGUI_CHECKVERSION();
+    I::CreateContext();
+    auto& io=I::GetIO();
+    io.IniFilename=nullptr;
+    regular=io.Fonts->AddFontFromFileTTF(DEBUGGER_FONT_PATH,16);
+    semibold=io.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/msyhbd.ttc",16);
+    mono=io.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/consola.ttf",16);
+    if(!regular)throw std::runtime_error("Microsoft YaHei not found");
+    if(!semibold)semibold=regular;
+    if(!mono)mono=regular;
+    io.FontDefault=regular;
+    auto& st=I::GetStyle();
+    st.FrameRounding=5;st.WindowRounding=8;st.ScrollbarSize=7;st.ScrollbarRounding=5;
+    st.WindowPadding={16,14};st.FramePadding={10,7};st.ItemSpacing={8,8};st.WindowBorderSize=0;
+    auto color=[&](ImGuiCol i,Col c){st.Colors[i]=I::ColorConvertU32ToFloat4(c);};
+    color(ImGuiCol_WindowBg,panel);color(ImGuiCol_Text,ink);color(ImGuiCol_TextDisabled,dim);
+    color(ImGuiCol_FrameBg,field);color(ImGuiCol_FrameBgHovered,hover);color(ImGuiCol_FrameBgActive,sea);
+    color(ImGuiCol_Button,edge);color(ImGuiCol_ButtonHovered,sea);color(ImGuiCol_ButtonActive,deep);
+    color(ImGuiCol_ScrollbarBg,panel);color(ImGuiCol_ScrollbarGrab,edge);color(ImGuiCol_ScrollbarGrabHovered,dim);
+    color(ImGuiCol_TextSelectedBg,rgb(0x206052));color(ImGuiCol_NavCursor,mint);
+    if(!ImGui_ImplGlfw_InitForOpenGL(window,true)||!ImGui_ImplOpenGL3_Init("#version 330"))
+        throw std::runtime_error("ImGui startup failed");
 }
 
-int render1()
-{
-    // glfw: initialize and configure
-    // ------------------------------
-    if (!glfwInit()) throw std::runtime_error("GLFW initialization failed");
-    if (desktop::smoke) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-    desktop::Layout layout(true, SCR_WIDTH, SCR_HEIGHT);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    // ask for stencil
-    glfwWindowHint(GLFW_STENCIL_BITS, 8);
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-#endif
-
-    // glfw window creation
-    // --------------------
-    GLFWwindow* window = glfwCreateWindow(layout.width, layout.height, "公寓场景 · 调试预览", NULL, NULL);
-    if (window == NULL)
-    {
-        std::cout << "Failed to create GLFW window" << std::endl;
-        glfwTerminate();
-        return -1;
+void smokeTest(Scene& scene,UI& ui){
+    if(!scene.active()||scene.pick(camera.Position,camera.Front)!=scene.selected)throw std::runtime_error("Center picking failed");
+    auto initial=scene.snapshot();auto& obj=*scene.active();auto m=obj.node->modelMatrix;
+    auto path=fs::temp_directory_path()/fs::u8path("Vendor-位置测试-"+to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
+    if(fs::exists(path))throw std::runtime_error("File already exists");
+    auto testPoint=scene.box().center();
+    obj.write({{.225f,.134f,-.02f},{20,45,-5},{1.1f,.7f,1.04f}});
+    scene.loader.getGlobalMatrix(scene.loader.rootnode);scene.remember(initial);
+    auto after=scene.snapshot();auto changed=obj.node->modelMatrix;
+    if(m==changed||initial==after)throw std::runtime_error("No change in matrix");
+    std::istringstream in(scene.matrixText());string id;in>>id;
+    if(id!=obj.id)throw std::runtime_error("Bad matrix ID");
+    for(int c=0;c<4;c++)for(int r=0;r<4;r++){
+        float t=0;if(!(in>>t)||t!=changed[c][r])throw std::runtime_error("Matrix export differs");
     }
+    scene.undo();if(scene.snapshot()!=initial)throw std::runtime_error("Undo failed");
+    scene.undo(true);scene.writeScene(path);scene.apply(initial);scene.readScene(path);
+    if(scene.snapshot()!=after||changed!=obj.node->modelMatrix)throw std::runtime_error("JSON mismatch");
+    {std::ofstream out(path);out<<"{\"version\":1,\"model\":\"free_abandoned_apartment.glb\",\"transforms\":{\"bad\":{}}}";}
+    bool rejected=false;try{scene.readScene(path);}catch(...){rejected=true;}
+    fs::remove(path);
+    if(!rejected||scene.snapshot()!=after)throw std::runtime_error("Invalid file not rejected");
+    scene.apply(initial);
+    std::cout<<"Editor OK: "<<scene.objects.size()<<" editable objects; selected "<<obj.id
+             <<"; transform, matrices, history, JSON and rejection passed."<<std::endl;
+}
 
-    glfwSetWindowPos(window, layout.x, layout.y);
-    glfwSetWindowAspectRatio(window, 5, 3);
-    #ifndef CAMERA_P
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetCursorPosCallback(window, mouse_callback);
-    glfwSetScrollCallback(window, scroll_callback);
-    #else
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetCursorPosCallback(window, mouse_callback_p);
-    glfwSetScrollCallback(window, scroll_callback_p);
-    #endif
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-
-
-    // glad: load all OpenGL function pointers
-    // ---------------------------------------
-    if (!gladLoadGL((glfwGetProcAddress)))
-    {
-        std::cout << "Failed to initialize GLAD" << std::endl;
-        return -1;
-    }    
-
-    GLFWwindow* debuggerWindow = glfwCreateWindow(layout.panel, layout.height, "物体调试器", nullptr, window);
-    if (debuggerWindow == nullptr)
-    {
-        std::cerr << "Failed to create debugger window" << std::endl;
-        glfwTerminate();
-        return -1;
+int run(){
+    if(!glfwInit())throw std::runtime_error("GLFW initialization failed");
+    int x,y,w,h;glfwGetMonitorWorkarea(glfwGetPrimaryMonitor(),&x,&y,&w,&h);
+    int width=std::min(1720,w-54),height=std::min(1030,h-95);
+    if(desktop::smoke){width=1500;height=900;
+        if(std::getenv("VENDOR_COMPACT")){width=1080;height=650;}
+        glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
     }
-
-    glfwSetWindowPos(debuggerWindow, layout.x + layout.width + 24, layout.y);
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGui::StyleColorsDark();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    ImFont* debuggerFont = io.Fonts->AddFontFromFileTTF(
-        DEBUGGER_FONT_PATH,
-        DEBUGGER_FONT_SIZE,
-        nullptr,
-        io.Fonts->GetGlyphRangesChineseFull()
-    );
-    if (debuggerFont == nullptr)
-    {
-        std::cerr << "Failed to load debugger font: " << DEBUGGER_FONT_PATH << std::endl;
-        ImGui::DestroyContext();
-        glfwDestroyWindow(debuggerWindow);
-        glfwTerminate();
-        return -1;
-    }
-
-    io.FontDefault = debuggerFont;
-    glfwMakeContextCurrent(debuggerWindow);
-    if (!ImGui_ImplGlfw_InitForOpenGL(debuggerWindow, true))
-    {
-        std::cerr << "Failed to initialize ImGui GLFW backend" << std::endl;
-        ImGui::DestroyContext();
-        glfwDestroyWindow(debuggerWindow);
-        glfwTerminate();
-        return -1;
-    }
-    if (!ImGui_ImplOpenGL3_Init("#version 330"))
-    {
-        std::cerr << "Failed to initialize ImGui OpenGL backend" << std::endl;
-        ImGui_ImplGlfw_Shutdown();
-        ImGui::DestroyContext();
-        glfwDestroyWindow(debuggerWindow);
-        glfwTerminate();
-        return -1;
-    }
-    glfwMakeContextCurrent(window);
-
-    //global opengl config
-    glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
-    glEnable(GL_DEPTH_TEST);
-
-
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_STENCIL_BITS,8);
+    GLFWwindow* window=glfwCreateWindow(width,height,"Vendor   /   场景调试器",nullptr,nullptr);
+    if(!window)throw std::runtime_error("OpenGL 3.3 required");
+    glfwSetWindowSizeLimits(window,1024,620,GLFW_DONT_CARE,GLFW_DONT_CARE);
+    glfwSetWindowPos(window,x+(w-width)/2,y+(h-height)/2+12);
+    glfwMakeContextCurrent(window);glfwSwapInterval(1);
+    glfwSetCursorPosCallback(window,mouse_callback);glfwSetScrollCallback(window,scroll_callback);
+    if(!gladLoadGL(glfwGetProcAddress))throw std::runtime_error("GLAD failed");
+    configureUI(window);
     initSceneFBO();
-
-    auto loader = std::make_unique<Loader>("free_abandoned_apartment.glb",playercam);
-    unsigned int skyboxVAO = loadSkyBox();
-    unsigned int textureId = loadSkyboxTexture(skyboxpaths);
-
-    //Shader initialize
-    Shader skyshader("glsl/skybox.vs","glsl/skybox.fs");
-    skyshader.use();
-    skyshader.setInt("skybox", 0);
-
+    auto loader=std::make_unique<Loader>("free_abandoned_apartment.glb",playercam);
+    auto skyboxVAO=loadSkyBox(),textureId=loadSkyboxTexture(skyboxpaths);
+    Shader skyshader("glsl/skybox.vs","glsl/skybox.fs");skyshader.use();skyshader.setInt("skybox",0);
     Shader shader("glsl/load_cube.vs","glsl/load_cube.fs");
-
     shader.use();
-    shader.setFloat("amblightIntensity", 0.3f);
-    shader.setFloat("spotLight.constant", 1.0f);
-    shader.setFloat("spotLight.linear", 0.09f);
-    shader.setFloat("spotLight.quadratic", 0.032f);
-
-    shader.setFloat(
-        "spotLight.cutOff",
-        glm::cos(glm::radians(10.0f))
-    );
-
-    shader.setFloat(
-        "spotLight.outerCutOff",
-        glm::cos(glm::radians(20.0f))
-    );
-
-    Shader crossShader("glsl/cross.vs","glsl/cross.fs","glsl/cross.gs");
-    Shader outlineShader("glsl/outline.vs","glsl/outlne.fs");
-    // render loop
-    // -----------
-
-    std::string currentInteract = "";
-
-
-    unsigned int emptyVAO;
-    glGenVertexArrays(1, &emptyVAO);
-
-    glfwSwapInterval(1);
-    lastFrame = static_cast<float>(glfwGetTime());
-    int testFrames = 0;
-    while (!glfwWindowShouldClose(window) && !glfwWindowShouldClose(debuggerWindow))
-    {
-        const bool f1Pressed = glfwGetKey(window, GLFW_KEY_F1) == GLFW_PRESS || glfwGetKey(debuggerWindow, GLFW_KEY_F1) == GLFW_PRESS;
-        static bool f1WasPressed = false;
-        if (f1Pressed && !f1WasPressed)
-        {
-            debuggerMouseMode = !debuggerMouseMode;
-            if (!debuggerMouseMode) glfwFocusWindow(window);
-            glfwSetInputMode(
-                window,
-                GLFW_CURSOR,
-                debuggerMouseMode ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED
-            );
-            firstMouse = true;
+    shader.setFloat("spotLight.constant",1);shader.setFloat("spotLight.linear",.09f);shader.setFloat("spotLight.quadratic",.032f);
+    shader.setFloat("spotLight.cutOff",glm::cos(glm::radians(10.f)));shader.setFloat("spotLight.outerCutOff",glm::cos(glm::radians(20.f)));
+    Shader outline("glsl/outline.vs","glsl/outlne.fs");
+    Scene scene(*loader);UI ui(scene,window);
+    auto& io=I::GetIO();int frames=0;
+    lastFrame=float(glfwGetTime());
+    auto changeMode=[&]{
+        debuggerMouseMode=!debuggerMouseMode;
+        glfwSetInputMode(window,GLFW_CURSOR,debuggerMouseMode?GLFW_CURSOR_NORMAL:GLFW_CURSOR_DISABLED);
+        firstMouse=true;
+    };
+    for(;;){
+        glfwPollEvents();
+        int fw,fh;glfwGetFramebufferSize(window,&fw,&fh);
+        if(fw==0||fh==0){if(glfwWindowShouldClose(window))break;glfwWaitEventsTimeout(.15);continue;}
+        float now=float(glfwGetTime());deltaTime=std::clamp(now-lastFrame,.0001f,.05f);lastFrame=now;
+        ImGui_ImplOpenGL3_NewFrame();ImGui_ImplGlfw_NewFrame();I::NewFrame();ui.layout();
+        auto key=[](ImGuiKey k){return I::IsKeyPressed(k,false);};
+        if(!io.WantTextInput&&!ui.closing&&ui.drag<0){
+            if(key(ImGuiKey_F1))changeMode();
+            if(key(ImGuiKey_Escape)){if(!debuggerMouseMode)changeMode();else glfwSetWindowShouldClose(window,true);}
+            if(debuggerMouseMode){
+                if(key(ImGuiKey_Home))ui.home();
+                if(key(ImGuiKey_F))ui.focus();
+                if(io.KeyCtrl&&key(ImGuiKey_Z))scene.undo(io.KeyShift);
+                if(io.KeyCtrl&&key(ImGuiKey_Y))scene.undo(true);
+                if(io.KeyCtrl&&key(ImGuiKey_S))ui.save(io.KeyShift);
+                if(io.KeyCtrl&&key(ImGuiKey_O))ui.load();
+                if(key(ImGuiKey_1))ui.tool=0;
+                if(key(ImGuiKey_2))ui.tool=1;
+                if(key(ImGuiKey_3))ui.tool=2;
+            }
         }
-        f1WasPressed = f1Pressed;
-
-        //Time record
-        float currentFrame = static_cast<float>(glfwGetTime());
-        deltaTime = desktop::smoke ? 1.0f / 60.0f : std::clamp(currentFrame - lastFrame, 0.0001f, 0.05f);
-        lastFrame = currentFrame;
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS || glfwGetKey(debuggerWindow, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-            glfwSetWindowShouldClose(window, true);
-
-        if (!debuggerMouseMode)
-        {
-            #ifdef CAMERA_P
-            processInput_p(window);
-            #else
+        const bool wasClosing=ui.closing;
+        if(glfwWindowShouldClose(window)){
+            if(scene.snapshot()==scene.saved){I::EndFrame();break;}
+            glfwSetWindowShouldClose(window,false);ui.closing=true;
+            if(!debuggerMouseMode)changeMode();
+        }
+        loader->update(now);loader->getGlobalMatrix(loader->rootnode);
+        if(!debuggerMouseMode){
             processInput(window);
-            #endif
-        }
-
-        glfwMakeContextCurrent(debuggerWindow);
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-        glfwMakeContextCurrent(window);
-
-        // render
-        // ------
-        int outputWidth, outputHeight;
-        glfwGetFramebufferSize(window, &outputWidth, &outputHeight);
-        glBindFramebuffer(GL_FRAMEBUFFER, sceneFBO);
-
-        glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
-
-        glEnable(GL_DEPTH_TEST);
-
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-
-        glClear(
-            GL_COLOR_BUFFER_BIT |
-            GL_DEPTH_BUFFER_BIT |
-            GL_STENCIL_BUFFER_BIT
-        );
-        
-        #ifndef CAMERA_P
-        // view/projection transformations
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        glm::mat4 view = camera.GetViewMatrix();
-        shader.use();
-        shader.setFloat("amblightIntensity", 0.3f);
-        shader.setMat4("projection", projection);
-        shader.setMat4("view", view);
-        shader.setVec3("spotLight.position",camera.Position);
-        shader.setBool("spotLightEnabled", flash_open);
-        shader.setVec3("spotLight.direction",camera.Front);
-
-        outlineShader.use();
-        outlineShader.setMat4("projection", projection);
-        outlineShader.setMat4("view", view);
-
-        shader.use();
-        //std::cout<<"Current:"<<currentInteract<<std::endl;
-        if (doormode != IntMODE::KEEP)
-            loader->interacts[currentInteract] = doormode == IntMODE::ON ? 1 : 0;
-        loader->update(currentFrame);
-
-        JPH::RayCastResult debugHit;
-        glm::vec3 rayDirection = camera.Front;
-        if (loader->phymachine.ray_cast(camera.Position, rayDirection, 100.0f, debugHit))
-        {
-            auto hitName = loader->phymachine.StaticMap.find(debugHit.mBodyID);
-            if (hitName != loader->phymachine.StaticMap.end())
-            {
-                loader->selectDebugObject(hitName->second);
-            }
-            else
-            {
-                auto dynamicHit = loader->phymachine.DynamicMap.find(debugHit.mBodyID);
-                loader->selectDebugObject(
-                    dynamicHit == loader->phymachine.DynamicMap.end()
-                        ? ""
-                        : dynamicHit->second.first
-                );
+            if(I::IsMouseClicked(0)||doormode!=IntMODE::KEEP){
+                scene.select(scene.pick(camera.Position,camera.Front));
+                if(auto* o=scene.active()){
+                    if(doormode!=IntMODE::KEEP&&o->node->tag==CONF_TAG::DOOR)loader->interacts[o->id]=doormode==IntMODE::ON;
+                    ui.expanded.insert(o->group);ui.reveal=true;ui.search[0]=0;
+                }
             }
         }
-        else
-        {
-            loader->selectDebugObject("");
+        I::PushFont(regular,16*u);I::SetNextWindowPos({0,0});I::SetNextWindowSize(io.DisplaySize);
+        I::PushStyleVar(ImGuiStyleVar_WindowPadding,{0,0});I::PushStyleVar(ImGuiStyleVar_WindowRounding,0);
+        I::Begin("##editor",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse);
+        I::PopStyleVar(2);
+        ui.top();ui.tree();ui.viewportBar();
+        auto view=camera.GetViewMatrix();
+        auto projection=glm::perspective(glm::radians(camera.Zoom),loader->viewportAspect,.1f,100.f);
+        ui.viewport(projection*view);ui.inspector();ui.footer();
+        if(ui.closing){
+            I::OpenPopup("##exit");I::SetNextWindowPos(pt(ui.W/2,ui.H/2),ImGuiCond_Always,{.5,.5});
+            if(I::BeginPopupModal("##exit",nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoTitleBar)){
+                I::TextUnformatted("还有未保存的变换，退出前是否保存？");
+                I::Spacing();
+                if(I::Button("保存并退出")){ui.save(false);if(scene.saved==scene.snapshot())glfwSetWindowShouldClose(window,true);else ui.closing=false;}
+                I::SameLine();
+                if(I::Button("放弃修改")){scene.apply(scene.saved);glfwSetWindowShouldClose(window,true);}
+                I::SameLine();
+                if(I::Button("取消")||(wasClosing&&key(ImGuiKey_Escape)))ui.closing=false;
+                if(!ui.closing)I::CloseCurrentPopup();
+                I::EndPopup();
+            }
         }
-
-        loader->getGlobalMatrix(loader->rootnode);
-        drawDebugger(*loader);
-        loader->draw(shader,outlineShader,camera);
-
-
-//         JPH::RayCastResult hit;
-//         if (loader->phymachine.ray_cast(
-//             camera.Position,
-//             camera.Front,
-//             10.0f,
-//             hit))
-//         {
-//             auto it  =loader->phymachine.map.find(hit.mBodyID);
-//             std::cout << "Hit Body ID: "
-//                     << it->second
-  
-//  << "     Hit distance fraction: "
-//                     << hit.mFraction
-//                     << "\r";
-//         }
-
-        //std::cout<<"X: "<<camera.Position.x <<" Y :"<<camera.Position.y<<" Z: "<<camera.Position.z<<"\r";
-
-        if (loader->choosenNode != nullptr && loader->choosenNode->tag == CONF_TAG::DOOR)
-            currentInteract = loader->choosenNode->name;
-        skyshader.use();
-        drawSkyBox(skyshader, skyboxVAO, textureId,view, projection);
-
-        //渲染FBO到主主窗口
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-
-        glBlitFramebuffer(
-            0, 0, SCR_WIDTH, SCR_HEIGHT,
-            0, 0, outputWidth, outputHeight,
-            GL_COLOR_BUFFER_BIT,
-            GL_NEAREST
-        );
-        #else
-        // view/projection transformations
-        glm::mat4 projection = glm::perspective(glm::radians(playercam->Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-        glm::mat4 view = playercam->GetViewMatrix();
-        shader.use();
-        shader.setFloat("amblightIntensity", 0.3f);
-        shader.setMat4("projection", projection);
-        shader.setMat4("view", view);
-        shader.setVec3("spotLight.position",playercam->Position);
-        shader.setBool("spotLightEnabled", flash_open);
-        shader.setVec3("spotLight.direction",playercam->Front);
-
-        outlineShader.use();
-        outlineShader.setMat4("projection", projection);
-        outlineShader.setMat4("view", view);
-
-        shader.use();
-        //std::cout<<"Current:"<<currentInteract<<std::endl;
-        if (doormode != IntMODE::KEEP)
-            loader->interacts[currentInteract] = doormode == IntMODE::ON ? 1 : 0;
-        loader->update(currentFrame);
-        loader->phymachine.update(deltaTime);
-        loader->getGlobalMatrix(loader->rootnode);
-        loader->draw(shader,outlineShader,*playercam);
-
-
-        //         JPH::RayCastResult hit;
-        //         if (loader->phymachine.ray_cast(
-        //             playercam->Position,
-        //             playercam->Front,
-        //             10.0f,
-        //             hit))
-        //         {
-        //             auto it  =loader->phymachine.map.find(hit.mBodyID);
-        //             std::cout << "Hit Body ID: "
-        //                     << it->second
-        
-        //  << "     Hit distance fraction: "
-        //                     << hit.mFraction
-        //                     << "\r";
-        //         }
-
-        //std::cout<<"X: "<<playercam->Position.x <<" Y :"<<playercam->Position.y<<" Z: "<<playercam->Position.z<<"\r";
-
-        if (loader->choosenNode != nullptr && loader->choosenNode->tag == CONF_TAG::DOOR)
-            currentInteract = loader->choosenNode->name;
-        skyshader.use();
-        drawSkyBox(skyshader, skyboxVAO, textureId,view, projection);
-
-        //渲染FBO到主主窗口
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFBO);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-
-        glBlitFramebuffer(
-            0, 0, SCR_WIDTH, SCR_HEIGHT,
-            0, 0, outputWidth, outputHeight,
-            GL_COLOR_BUFFER_BIT,
-            GL_NEAREST
-        );
-        #endif
-        // ============================
-        // 3. 绘制准星
-        // ============================
-
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-        glViewport(0, 0, outputWidth, outputHeight);
-
-        glDisable(GL_DEPTH_TEST);
-
-        glUseProgram(crossShader.ID);
-
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, sceneColorTexture);
-
-        glUniform1i(
-            glGetUniformLocation(crossShader.ID, "screenTexture"),
-            0
-        );
-
-        glBindVertexArray(emptyVAO);
-
-        glDrawArrays(GL_POINTS, 0, 1);
-
-        glBindVertexArray(0);
-
-        // 恢复深度测试
-        glEnable(GL_DEPTH_TEST);
-        ImGui::Render();
-        if (desktop::smoke && ++testFrames == 12)
-        {
-            desktop::checkFrame(window);
-            auto transform = loader->selectedDebugTransform();
-            if (!transform) throw std::runtime_error("No object selected in preview");
-            std::cout << "Selected: " << loader->selectedDebugNode->name << std::endl;
-            auto original = loader->selectedDebugNode->modelMatrix;
-            transform->translation.x += 0.1f;
-            loader->getGlobalMatrix(loader->rootnode);
-            if (original == loader->selectedDebugNode->modelMatrix)
-                throw std::runtime_error("Object edit did not update its matrix");
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
+        I::End();I::PopFont();I::Render();
+        glBindFramebuffer(GL_FRAMEBUFFER,sceneFBO);glViewport(0,0,SCR_WIDTH,SCR_HEIGHT);
+        glEnable(GL_DEPTH_TEST);glClearColor(.08f,.085f,.10f,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
+        shader.use();shader.setFloat("amblightIntensity",ui.illuminate?1.25f:.56f);
+        shader.setMat4("projection",projection);shader.setMat4("view",view);
+        shader.setVec3("spotLight.position",camera.Position);shader.setBool("spotLightEnabled",flash_open);shader.setVec3("spotLight.direction",camera.Front);
+        outline.use();outline.setMat4("projection",projection);outline.setMat4("view",view);
+        shader.use();loader->draw(shader,outline,camera);
+        skyshader.use();drawSkyBox(skyshader,skyboxVAO,textureId,view,projection);
+        glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,fw,fh);
+        glDisable(GL_DEPTH_TEST);glClear(GL_COLOR_BUFFER_BIT);
+        ImGui_ImplOpenGL3_RenderDrawData(I::GetDrawData());
+        if(desktop::smoke&&++frames==12){
+            desktop::checkFrame(window);smokeTest(scene,ui);break;
         }
         glfwSwapBuffers(window);
-
-        glfwMakeContextCurrent(debuggerWindow);
-        int debuggerWidth = 0;
-        int debuggerHeight = 0;
-        glfwGetFramebufferSize(debuggerWindow, &debuggerWidth, &debuggerHeight);
-        glViewport(0, 0, debuggerWidth, debuggerHeight);
-        glDisable(GL_DEPTH_TEST);
-        glClearColor(0.10f, 0.10f, 0.10f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-        if (desktop::smoke && testFrames == 12) desktop::checkFrame(debuggerWindow);
-        glfwSwapBuffers(debuggerWindow);
-
-        glfwMakeContextCurrent(window);
-        glfwPollEvents();
-        //std::cout<<camera.Position.x<<" "<<camera.Position.y<<" "<<camera.Position.z<<"\r";
-        //mode clear here
-        
-        flash_open = false;
-        doormode = IntMODE::KEEP;
-        playercam->movdir = glm::vec3{0.0f};
+        flash_open=false;doormode=IntMODE::KEEP;
     }
-
     loader.reset();
-    glfwMakeContextCurrent(debuggerWindow);
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
-    ImGui::DestroyContext();
-    glfwMakeContextCurrent(window);
-    glfwDestroyWindow(debuggerWindow);
-    glDeleteVertexArrays(1, &emptyVAO);
-    // glfw: terminate, clearing all previously allocated GLFW resources.
-    // ------------------------------------------------------------------
-    glfwTerminate();
-    return 0;
+    ImGui_ImplOpenGL3_Shutdown();ImGui_ImplGlfw_Shutdown();I::DestroyContext();
+    glfwDestroyWindow(window);glfwTerminate();return 0;
+}
 }
 
-
-int main(int argc, char** argv)
-{
-    try
-    {
-        desktop::prepare(argc, argv);
-        return render1();
-    }
-    catch (const std::exception& e)
-    {
-        std::cerr << "ERROR::" << e.what() << std::endl;
-        glfwTerminate();
-        return 1;
-    }
+int main(int argc,char** argv){
+    try{desktop::prepare(argc,argv);return studio::run();}
+    catch(const std::exception& e){std::cerr<<"ERROR::"<<e.what()<<std::endl;glfwTerminate();return 1;}
 }

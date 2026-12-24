@@ -273,6 +273,11 @@ class Loader
         updateNodeMatrices(rootnode.get(), rootnode->modelMatrix);
     }
 
+    const auto& editableNodes() const { return debugNodes; }
+    const auto& editableTransforms() const { return debugTransforms; }
+    const auto& geometry() const { return meshes; }
+    float viewportAspect = float(SCR_WIDTH) / SCR_HEIGHT;
+
     void selectDebugObject(const std::string& name)
     {
         auto it = debugNodes.find(name);
@@ -351,12 +356,12 @@ class Loader
     void draw(Shader& shader,Shader& outlineShader,const Camera& camera)
     {
         auto viewMatrix = camera.GetViewMatrix();
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), viewportAspect, 0.1f, 100.0f);
         CollectDrawItems(rootnode, viewMatrix,projection);
         //draw choosenNode
         renderer.draw(
             shader, outlineShader, &this->choosenNode, selectedDebugNode,
-            selectedDebugNode != nullptr
+            true
         );
     }
     #endif
@@ -364,22 +369,22 @@ class Loader
     void draw(Shader& shader,Shader& outlineShader,const Camera& camera)
     {
         auto viewMatrix = camera.GetViewMatrix();
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), viewportAspect, 0.1f, 100.0f);
         CollectDrawItems(rootnode, viewMatrix,projection);
         renderer.draw(
             shader, outlineShader, &this->choosenNode, selectedDebugNode,
-            selectedDebugNode != nullptr
+            true
         );
     }
 
     void draw(Shader& shader,Shader& outlineShader,const playerCamera& camera)
     {
         auto viewMatrix = camera.GetViewMatrix();
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), viewportAspect, 0.1f, 100.0f);
         CollectDrawItems(rootnode, viewMatrix,projection);
         renderer.draw(
             shader, outlineShader, &this->choosenNode, selectedDebugNode,
-            selectedDebugNode != nullptr
+            true
         );
     }
 
