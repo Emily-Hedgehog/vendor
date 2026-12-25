@@ -57,7 +57,10 @@ class door_config : public config_v<door_config>
     private:
     float close_ro = 45.0f;
     float open_ro = -50.0f;
-    float fraction = 0.0f;
+    float time_cost = 0.5;
+    float begin;
+    bool is_called = false,is_finished = false;
+    
 
     public:
     
@@ -85,32 +88,57 @@ class door_config : public config_v<door_config>
     
     door_config() = default;
 
-    glm::mat4 pose(float amount) const
+    glm::mat4 initialize_mode()const
     {
-        const float angle = glm::mix(close_ro, open_ro, amount);
-        return glm::rotate(glm::mat4(1.0f), glm::radians(angle), glm::vec3(0, 1, 0));
+        return glm::rotate(glm::mat4(1.0f),glm::radians(close_ro),glm::vec3(0.0f, 1.0f, 0.0f));
     }
 
-    glm::mat4 initialize_mode() const { return pose(0.0f); }
-    glm::mat4 change_mode(float) const { return pose(fraction); }
-
-    template<class Blocked>
-    glm::mat4 advance(float dt, Blocked blocked)
+    glm::mat4 change_mode(float currenttime)
     {
-        // Two seconds end to end. Reversals start at the last accepted angle.
-        const float target = is_opened ? 1.0f : 0.0f;
-        const float next = fraction + glm::clamp(target - fraction, -dt * 0.5f, dt * 0.5f);
-        if (next == fraction) return pose(fraction);
-        // Check intermediate poses at most 0.25 degrees apart, even on fast reversals.
-        const int samples = 1 + int(glm::abs((next - fraction) * (open_ro - close_ro)) / 0.25f);
-        const float start = fraction;
-        for (int i = 1; i <= samples; ++i)
+        if (!is_opened)
         {
-            const float candidate = glm::mix(start, next, float(i) / samples);
-            if (blocked(pose(candidate))) break;
-            fraction = candidate;
+            is_called = false;
+            return glm::rotate(
+            glm::mat4(1.0f),
+            glm::radians(close_ro),
+            glm::vec3(0.0f, 1.0f, 0.0f)
+            );
         }
-        return pose(fraction);
+
+        if (!is_called)
+        {
+            begin = currenttime;
+            is_called = true;
+            is_finished = false;
+        }
+
+        if (is_finished)
+        {
+            return glm::rotate(
+            glm::mat4(1.0f),
+            glm::radians(open_ro),
+            glm::vec3(0.0f, 1.0f, 0.0f)
+            );
+        }
+
+        return getMatFor(currenttime);
+    }
+
+    private:
+
+    glm::mat4 getMatFor(float currenttime)
+    {
+        auto alpha = (currenttime - begin) * time_cost;
+
+        if (alpha >= 1.0f) is_finished = true;
+
+        float ro = (open_ro - close_ro) * alpha + close_ro;
+
+        return glm::rotate(
+            glm::mat4(1.0f),
+            glm::radians(ro),
+            glm::vec3(0.0f, 1.0f, 0.0f)
+            );
     }
 };
 

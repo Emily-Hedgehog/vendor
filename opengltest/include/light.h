@@ -17,13 +17,7 @@ class lights
     std::map<std::string,std::pair<lightConfig,bool>> controller;
     std::vector<std::tuple<std::string,glm::vec3>> sorter;
 
-    lights(const std::string& path =
-#ifdef OPENG_ASSET_DIR
-        std::string(OPENG_ASSET_DIR) + "/lights.json"
-#else
-        "lights.json"
-#endif
-    )
+    lights(const std::string& path = "lights.json")
     {
         sorter.reserve(16);
         Json data = Json::parseFile(path);
@@ -86,7 +80,7 @@ class lights
             lightingShader.setFloat(uniform + ".linear", config.first.linear);
             lightingShader.setFloat(uniform + ".quadratic", config.first.quadratic);
             lightingShader.setFloat(uniform + ".intensity", config.first.intensity);
-            lightingShader.setBool(uniform + ".is_open", config.second);
+            lightingShader.setFloat(uniform + ".is_open", config.second);
             lightingShader.setVec3(uniform + ".position",config.first.lightPos);
         }
         if (!sorter.empty())

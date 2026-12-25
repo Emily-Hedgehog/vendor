@@ -4,7 +4,6 @@
 #include<material.h>
 #include<config.h>
 #include <memory>
-#include<cstdint>
 #include<Jolt/Jolt.h>
 
 #include <Jolt/RegisterTypes.h>
@@ -25,6 +24,9 @@
 #include<Jolt/Physics/Collision/RayCast.h>
 #include<Jolt/Physics/Collision/NarrowPhaseQuery.h>
 #include<Jolt/Physics/Collision/CastResult.h>
+#include<Jolt/Physics/Collision/NarrowPhaseQuery.h>
+#include<Jolt/Physics/Collision/CollideShape.h>
+#include<Jolt/Physics/Collision/CollisionCollectorImpl.h>
 JPH_SUPPRESS_WARNINGS
 
 struct Vertex {
@@ -284,11 +286,8 @@ class Mesh
 };
 
 
-using NodeId = uint32_t; // Scene-local, immutable after import. Zero is unbound.
-
 struct Node 
 {
-    NodeId id = 0;
     Node() = default;
     ~Node() = default;
     std::string name;
@@ -300,6 +299,6 @@ struct Node
     bool has_amm = false;
     zzz_h_uuu::zany config;
     CONF_TAG tag;
-
+    JPH::BodyID bodyID;
 
 };

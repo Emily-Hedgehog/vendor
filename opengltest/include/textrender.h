@@ -25,13 +25,10 @@ class textRender
         //Freetype initialized
         FT_Library ft;
         if (FT_Init_FreeType(&ft))
-            throw std::runtime_error("FreeType initialization failed");
+            std::cout << "ERROR::FREETYPE: Could not init FreeType Library" << std::endl;
 
         if (FT_New_Face(ft, path.c_str(), 0, face.get()))
-            {
-                FT_Done_FreeType(ft);
-                throw std::runtime_error("Cannot load font: " + path);
-            }
+            std::cout << "ERROR::FREETYPE: Failed to load font" << std::endl;
         
         FT_Set_Pixel_Sizes(*face, 0, 48);  
         
@@ -136,4 +133,3 @@ class textRender
         glDisable(GL_BLEND);
     }
 };
-
