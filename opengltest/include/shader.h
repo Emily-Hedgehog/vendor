@@ -7,7 +7,6 @@
 #include <glm/glm.hpp>
 
 #include <string>
-#include <stdexcept>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -58,7 +57,7 @@ public:
         }
         catch (std::ifstream::failure& e)
         {
-            throw std::runtime_error(std::string("Cannot read shaders for ") + vertexPath + ": " + e.what());
+            std::cout << "ERROR::SHADER::FILE_NOT_SUCCESSFULLY_READ: " << e.what() << std::endl;
         }
         const char* vShaderCode = vertexCode.c_str();
         const char * fShaderCode = fragmentCode.c_str();
@@ -177,7 +176,7 @@ private:
             if(!success)
             {
                 glGetShaderInfoLog(shader, 1024, NULL, infoLog);
-                throw std::runtime_error(type + ": " + infoLog);
+                std::cout << "ERROR::SHADER_COMPILATION_ERROR of type: " << type << "\n" << infoLog << "\n -- --------------------------------------------------- -- " << std::endl;
             }
         }
         else
@@ -186,7 +185,7 @@ private:
             if(!success)
             {
                 glGetProgramInfoLog(shader, 1024, NULL, infoLog);
-                throw std::runtime_error(type + ": " + infoLog);
+                std::cout << "ERROR::PROGRAM_LINKING_ERROR of type: " << type << "\n" << infoLog << "\n -- --------------------------------------------------- -- " << std::endl;
             }
         }
     }

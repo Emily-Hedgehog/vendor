@@ -31,5 +31,7 @@
 
 // Jolt includes
 
-const unsigned int SCR_WIDTH = 2000;
-const unsigned int SCR_HEIGHT = 1200;
+constexpr unsigned int SCR_WIDTH = 2000;
+constexpr unsigned int SCR_HEIGHT = 1200;
+constexpr unsigned int PHOTO_HEIGHT = SCR_HEIGHT * 7 / 8;
+constexpr unsigned int PHOTO_WIDTH = SCR_WIDTH * 7 / 8;

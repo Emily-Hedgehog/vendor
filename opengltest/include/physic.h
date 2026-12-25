@@ -1,9 +1,6 @@
 #pragma once
-#include<position.h>
 #include<thread>
-#include <cmath>
-#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
-#include <Jolt/Physics/Collision/CollideShape.h>
+#include<position.h>
 #include<playercamera.h>
 #include<glm/gtc/quaternion.hpp>
 #include<glm/gtx/matrix_decompose.hpp>
@@ -88,12 +85,9 @@ class Player
     JPH::Ref<JPH::CharacterVirtual> playerCharacter;
     std::shared_ptr<playerCamera>camera;
     glm::vec3 velocity;
-    float walkSpeed = 3.0f;
-    float runSpeed = 5.0f;
-    bool runHeld = false;
+    float moveSpeed = 3.0f;
     const JPH::Vec3 gravity = JPH::Vec3(0.0f, -9.81f, 0.0f);
-    static constexpr float jumpHeight = 0.50f;
-    bool jumpRequested = false;
+    float jumpSpeed = 5.0f;
     JPH::DefaultBroadPhaseLayerFilter bpLayer;
     JPH::DefaultObjectLayerFilter dolayer;
     JPH::BodyFilter bodyFilter;
@@ -126,7 +120,7 @@ class Player
         playerCharacter = new JPH::CharacterVirtual(&settings,position,JPH::Quat::sIdentity(),&system);
     }
 
-        // processes input received from any keyboard-like input system. Accepts input parameter in the form of camera defined ENUM (to abstract it from windowing systems)
+    // processes input received from any keyboard-like input system. Accepts input parameter in the form of camera defined ENUM (to abstract it from windowing systems)
     void update(float deltaTime ,JPH::TempAllocatorImpl& allocator)
     {
 
@@ -135,20 +129,16 @@ class Player
         auto movDir = camera->getDir();
         //auto RmovDir = JPH::RVec3(movDir.x,movDir.y,movDir.z);
 
-        const glm::vec3 horizontalVelocity = movDir * (runHeld ? runSpeed : walkSpeed);
-        float verticalVelocity = playerCharacter->GetLinearVelocity().GetY();
-        const bool grounded = playerCharacter->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
-        if (grounded && verticalVelocity <= 0.0f)
+        glm::vec3 horizontalVelocity = movDir * moveSpeed;
+        float verticalVelocity = playerCharacter->GetLinearVelocity().GetY();//向下速度
+        if (playerCharacter->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround && verticalVelocity <= 0.0f)
         {
-            // Use the average velocity over the first step to account for gravity.
-            verticalVelocity = jumpRequested
-                ? glm::sqrt(-2.0f * gravity.GetY() * jumpHeight) + 0.5f * gravity.GetY() * deltaTime
-                : 0.0f;
+            verticalVelocity = 0.0f;
         }
         else
-            verticalVelocity += gravity.GetY() * deltaTime;
-        // Consume airborne presses too, so landing never triggers a delayed jump.
-        jumpRequested = false;
+        {
+            verticalVelocity += gravity.GetY() * deltaTime ;
+        }
 
         playerCharacter->SetLinearVelocity(JPH::Vec3(
             horizontalVelocity.x,
@@ -163,54 +153,18 @@ class Player
     }
 };
 
-// Keep the allocator and type registry alive for the entire physics world.
-struct JoltRuntime
-{
-    JoltRuntime()
-    {
-        JPH::RegisterDefaultAllocator();
-        JPH::Factory::sInstance = new JPH::Factory();
-        JPH::RegisterTypes();
-    }
-    JoltRuntime(const JoltRuntime&) = delete;
-    JoltRuntime& operator=(const JoltRuntime&) = delete;
-    ~JoltRuntime()
-    {
-        JPH::UnregisterTypes();
-        delete JPH::Factory::sInstance;
-        JPH::Factory::sInstance = nullptr;
-    }
-};
-
-enum class RayStatus { Invalid, Miss, Blocked, Target };
-
-struct RayHit
-{
-    RayStatus status = RayStatus::Invalid;
-    NodeId node = 0;
-    JPH::BodyID body;
-    std::string name;
-    float distance = 0.0f;
-    glm::vec3 point{0.0f};
-
-    bool usable(float limit) const
-    {
-        return status == RayStatus::Target && std::isfinite(limit) && distance <= limit;
-    }
-};
-
-class physicMachine
+class physicMachine 
 {
     public:
     const JPH::uint cMaxBodies = 1024;
-    JoltRuntime runtime;
+    JPH::PhysicsSystem system;
+    std::unique_ptr<Player> player;
     BPLayerInterfaceImpl broad_phase_layer_interface;
     ObjectVsBroadPhaseLayerFilterImpl object_vs_broadphase_layer_filter;
     ObjectLayerPairFilterImpl object_vs_object_layer_filter;
-    JPH::PhysicsSystem system;
-    std::unique_ptr<Player> player;
     std::unique_ptr<JPH::TempAllocatorImpl> allocator;
     std::shared_ptr<playerCamera>cam;
+    
 
     physicMachine(std::shared_ptr<playerCamera>& cam):
     player{nullptr},
@@ -220,7 +174,15 @@ class physicMachine
     
     void init()
     {
+        JPH::RegisterDefaultAllocator();
         allocator = std::make_unique<JPH::TempAllocatorImpl>(10 * 1024 * 1024);
+        JPH::Factory::sInstance = new JPH::Factory(); 
+
+        // Register all physics types with the factory and install their collision handlers with the CollisionDispatch class.
+        JPH::RegisterTypes();
+
+        JPH::JobSystemThreadPool job_system(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, std::thread::hardware_concurrency() - 1);
+
         const JPH::uint cNumBodyMutexes = 0;
         const JPH::uint cMaxBodyPairs = 1024;
         const JPH::uint cMaxContactConstraints = 1024;
@@ -234,6 +196,7 @@ class physicMachine
             object_vs_broadphase_layer_filter, 
             object_vs_object_layer_filter);
         player = std::make_unique<Player>(system,object_vs_broadphase_layer_filter,object_vs_object_layer_filter,cam);
+        capsuleG = new JPH::CapsuleShape(0.4f, 0.1f);
     }
 
     void loadDynamicPhysics(
@@ -298,7 +261,10 @@ class physicMachine
         );
         JPH::BodyID bodyID = system.GetBodyInterface().CreateAndAddBody(bodySettings, JPH::EActivation::DontActivate);
 
-        bind(*node, bodyID);
+        node->bodyID = bodyID;
+        auto setting = std::pair<std::string,const glm::mat4*>(node->name,&node->modelMatrix);
+        DynamicMap[bodyID] = setting; 
+        
     }
 
     void loadStaticPhysics(
@@ -370,7 +336,8 @@ class physicMachine
         );
 
         JPH::BodyID bodyID = system.GetBodyInterface().CreateAndAddBody(bodySettings, JPH::EActivation::DontActivate);
-        bind(*node, bodyID);
+        node->bodyID = bodyID;
+        StaticMap[bodyID] = node->name;
     }
     
     void processNode(std::unique_ptr<Node>& node, const std::vector<Mesh>& meshes,JPH::VertexList& vertices, JPH::IndexedTriangleList& triangles,const std::vector<Material>& materials)
@@ -410,157 +377,131 @@ class physicMachine
             }
     }
 
-    void processDynamicNode(std::unique_ptr<Node>& node, const std::vector<Mesh>& meshes,
-        JPH::VertexList& vertices, JPH::IndexedTriangleList& triangles,
-        const std::vector<Material>& materials, const glm::mat4& parent = glm::mat4(1.0f))
+     void processDynamicNode(std::unique_ptr<Node>& node, const std::vector<Mesh>& meshes,JPH::VertexList& vertices, JPH::IndexedTriangleList& triangles,const std::vector<Material>& materials)
     {
-        const glm::mat4 local = parent * node->localTransform;
-        for (auto indice: node->meshIndices)
-        {
-            const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
-            auto& mesh = meshes[indice];
-
-            if (materials[mesh.materialIndex].alphaMode == BLEND)
+            for (auto indice: node->meshIndices)
             {
-                return;
+                const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
+                auto& mesh = meshes[indice];
+
+                if (materials[mesh.materialIndex].alphaMode == BLEND)
+                {
+                    return;
+                }
+
+                for (const auto& vertex : mesh.vertices)
+                {
+                    auto position = vertex.position;
+                    position = node->localTransform * glm::vec4(position,1.0f);//动态物体：造型时做局部变换 整体变换留到update中进行
+                    vertices.emplace_back(position.x,position.y,position.z);
+                }
+
+                for (int i = 0; i < mesh.indices.size(); i+=3)
+                {
+                    triangles.emplace_back(
+                        baseVertex + mesh.indices[i],
+                        baseVertex + mesh.indices[i+1],
+                        baseVertex + mesh.indices[i+2]);
+                }
             }
 
-            for (const auto& vertex : mesh.vertices)
+            if (node->children.empty())return;
+
+            for (auto& child : node->children)
             {
-                auto position = vertex.position;
-                position = local * glm::vec4(position,1.0f);//动态物体：造型时做局部变换 整体变换留到update中进行
-                vertices.emplace_back(position.x,position.y,position.z);
+                processDynamicNode(child, meshes,vertices,triangles,materials);
             }
+    }
 
-            for (int i = 0; i < mesh.indices.size(); i+=3)
+    void removebody(JPH::BodyID& id)
+    {
+        system.GetBodyInterface().RemoveBody(id);
+        system.GetBodyInterface().DestroyBody(id);
+    }
+
+    ~physicMachine()
+    {
+        JPH::UnregisterTypes();
+        delete JPH::Factory::sInstance;
+	    JPH::Factory::sInstance = nullptr;
+    }
+
+    bool rayCast(
+    const JPH::RVec3& origin,
+    const JPH::Vec3& direction,
+    float maxDistance,
+    JPH::RayCastResult& hit)
+    {
+        JPH::RayCast ray(
+            origin,
+            direction.Normalized() * maxDistance
+        );
+
+        return system.GetNarrowPhaseQuery().CastRay(JPH::RRayCast(ray), hit);
+    }
+
+    bool ray_cast(const glm::vec3& position, glm::vec3& direction,float maxDistance,
+    JPH::RayCastResult& hit)
+    {
+        return rayCast(JPH::RVec3(position.x,position.y,position.z), JPH::Vec3(direction.x,direction.y,direction.z),
+        maxDistance,hit);
+    }
+
+    void update(float deltaTime)
+    {
+        //更新场景
+        for (auto&[bodyId, setting] : DynamicMap)
+        {
+            auto[name,matrix] = setting;
+            glm::quat Gqua;
+            glm::vec3 scale;
+            glm::vec3 position,skew;
+            glm::vec4 pers;
+
+            if (*matrix == glm::mat4{0.0f})continue;
+            if (glm::decompose(*matrix,scale,Gqua,position,skew,pers))
             {
-                triangles.emplace_back(
-                    baseVertex + mesh.indices[i],
-                    baseVertex + mesh.indices[i+1],
-                    baseVertex + mesh.indices[i+2]);
+                auto Jqua = JPH::Quat(Gqua.x,Gqua.y,Gqua.z,Gqua.w);
+                auto Jposition = JPH::RVec3(position.x,position.y,position.z);
+                system.GetBodyInterface().SetPositionAndRotation(
+                bodyId,
+                Jposition,
+                Jqua,
+                JPH::EActivation::DontActivate);
+            }
+            else  
+            {
+                std::cout<<name<<"DECOMPOSE FALSE!!!"<<std::endl;
             }
         }
 
-        if (node->children.empty())return;
+        //更新碰撞体位置
+        this->player->update(deltaTime,*allocator);
+    }
 
-        for (auto& child : node->children)
+    bool shouldShow(glm::vec3 position)
+    {
+
+        auto Jpos = JPH::Vec3(position.x, position.y,position.z);
+        
+        JPH::CollideShapeSettings settings{};
+        JPH::AnyHitCollisionCollector<JPH::CollideShapeCollector> collector;
+
+        system.GetNarrowPhaseQuery().CollideShape(capsuleG, JPH::Vec3::sReplicate(1.0f),  JPH::Mat44::sTranslation(Jpos), settings, JPH::RVec3Arg::sReplicate(1.0f), collector);
+        if (collector.HadHit())
         {
-            processDynamicNode(child, meshes,vertices,triangles,materials,local);
+            auto iter1 = StaticMap.find(collector.mHit.mBodyID2);
+            auto iter2 = DynamicMap.find(collector.mHit.mBodyID2);
+            if (iter1 != StaticMap.end())
+                std::cout<<iter1->second<<"\r";
+            else std::cout<<iter2->second.first<<"\r";
         }
+    
+        return !collector.HadHit();
     }
 
-    void clearBodies()
-    {
-        auto& bodies = system.GetBodyInterface();
-        for (const auto& [id, binding] : bindings)
-        {
-            if (bodies.IsAdded(id)) bodies.RemoveBody(id);
-            bodies.DestroyBody(id);
-        }
-        bindings.clear();
-        byNode.clear();
-    }
-
-    RayHit castRay(const glm::vec3& origin, const glm::vec3& direction, float limit) const
-    {
-        const float length = glm::length(direction);
-        if (!std::isfinite(length) || length < 1e-6f || !std::isfinite(limit) || limit <= 0 ||
-            !std::isfinite(origin.x) || !std::isfinite(origin.y) || !std::isfinite(origin.z))
-            return {};
-
-        const glm::vec3 extent = (direction / length) * limit;
-        JPH::RRayCast ray({origin.x, origin.y, origin.z}, {extent.x, extent.y, extent.z});
-        JPH::RayCastResult hit;
-        RayHit result;
-        if (!system.GetNarrowPhaseQuery().CastRay(ray, hit))
-        {
-            result.status = RayStatus::Miss;
-            return result;
-        }
-        const auto it = bindings.find(hit.mBodyID);
-        if (it == bindings.end()) return {};
-        const auto& binding = it->second;
-        result.status = binding.interactive ? RayStatus::Target : RayStatus::Blocked;
-        result.body = hit.mBodyID;
-        result.node = binding.node;
-        result.name = binding.name;
-        result.distance = hit.mFraction * limit;
-        result.point = origin + hit.mFraction * extent;
-        return result;
-    }
-
-    // Test a candidate pose on a copy. Never move the real door through the player.
-    bool overlapsPlayer(NodeId node, const glm::mat4& model) const
-    {
-        const auto it = byNode.find(node);
-        if (it == byNode.end()) return true;
-        auto candidate = system.GetBodyInterface().GetTransformedShape(it->second);
-        const Pose pose(model);
-        candidate.SetWorldTransform(pose.position, pose.rotation, JPH::Vec3::sReplicate(1.0f));
-        JPH::CollideShapeSettings settings;
-        settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
-        // CharacterVirtual keeps this skin outside the actual capsule during recovery.
-        settings.mMaxSeparationDistance = player->playerCharacter->GetCharacterPadding() + 0.001f;
-        JPH::AnyHitCollisionCollector<JPH::CollideShapeCollector> contacts;
-        const auto& character = *player->playerCharacter;
-        candidate.CollideShape(character.GetShape(), JPH::Vec3::sReplicate(1.0f),
-            character.GetCenterOfMassTransform(), settings, JPH::RVec3::sZero(), contacts);
-        return contacts.HadHit();
-    }
-
-    void syncBody(NodeId node, const glm::mat4& model)
-    {
-        const auto it = byNode.find(node);
-        if (it == byNode.end()) return;
-        auto& bodies = system.GetBodyInterface();
-        const auto id = it->second;
-        if (model == glm::mat4(0.0f))
-        {
-            if (bodies.IsAdded(id)) bodies.RemoveBody(id);
-            return;
-        }
-        const Pose pose(model);
-        bodies.SetPositionAndRotationWhenChanged(id, pose.position, pose.rotation, JPH::EActivation::DontActivate);
-        if (!bodies.IsAdded(id)) bodies.AddBody(id, JPH::EActivation::DontActivate);
-    }
-
-    void update(float dt)
-    {
-        player->update(dt, *allocator);
-    }
-
-private:
-    struct Pose
-    {
-        JPH::RVec3 position;
-        JPH::Quat rotation;
-
-        explicit Pose(const glm::mat4& model)
-        {
-            glm::quat q;
-            glm::vec3 scale, translation, skew;
-            glm::vec4 perspective;
-            if (!glm::decompose(model, scale, q, translation, skew, perspective))
-                throw std::runtime_error("Invalid collider transform");
-            q = glm::normalize(q);
-            position = JPH::RVec3(translation.x, translation.y, translation.z);
-            rotation = JPH::Quat(q.x, q.y, q.z, q.w);
-        }
-    };
-
-    struct Binding
-    {
-        NodeId node;
-        std::string name;
-        bool interactive;
-    };
-    std::unordered_map<JPH::BodyID, Binding> bindings;
-    std::unordered_map<NodeId, JPH::BodyID> byNode;
-
-    void bind(const Node& node, JPH::BodyID id)
-    {
-        if (id.IsInvalid() || !node.id || !byNode.emplace(node.id, id).second)
-            throw std::runtime_error("Cannot bind collider: " + node.name);
-        bindings.emplace(id, Binding{node.id, node.name, node.has_amm});
-    }
+    JPH::Ref<JPH::Shape> capsuleG;
+    std::unordered_map<JPH::BodyID, std::pair<std::string,const glm::mat4*>>DynamicMap;
+    std::unordered_map<JPH::BodyID, std::string>StaticMap;
 };
+

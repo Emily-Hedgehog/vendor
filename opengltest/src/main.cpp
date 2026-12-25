@@ -65,6 +65,13 @@ public:
             }
         }
 
+        if (engine.getKeyPressed(GLFW_KEY_Q))
+        {
+            auto target = engine.getFocusedObject();
+            if (target && *target == "PROP_Corridor_Photo_3_147")
+                engine.changeStateofSubWindow("", true);
+        }
+
         engine.text(
             "X: " + std::to_string(engine.getPos().x)
                 + " Y: " + std::to_string(engine.getPos().y)
@@ -76,29 +83,31 @@ public:
 
         auto target = engine.getFocusedObject();
         if (target)
-            engine.text(target->find("_Door_") != std::string::npos
-                ? "[F] Open / close door    " + *target : *target, 60.0f, 60.0f, 0.5f);
+            engine.text(*target, 60.0f, 60.0f, 0.5f);
 
+        if (engine.getKeyPressedThisMoment(GLFW_KEY_K))
+        {
+            engine.takePhotoNow();
+        }
+
+        if (engine.getKeyPressed(GLFW_KEY_TAB))
+        {
+            engine.changeStateofSubWindow("Ghost", true);
+        }
     }
 
+    void onStart(gameEngine& engine)override
+    {
+        engine.loadPhotoTexture("", "skybox/front.png");
+    }
     private:
     //std::map<std::string,std::string>
 };
 
-int main(int argc, char** argv)
+int main()
 {
-    try
-    {
-        desktop::prepare(argc, argv);
-        gameEngine engine;
-        ExampleGame game;
-        engine.active(game);
-        return 0;
-    }
-    catch (const std::exception& e)
-    {
-        std::cerr << "ERROR::" << e.what() << std::endl;
-        glfwTerminate();
-        return 1;
-    }
+    gameEngine engine;
+    ExampleGame game;
+    engine.active(game);
+    return 0;
 }
