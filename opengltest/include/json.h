@@ -37,6 +37,11 @@ public:
             (std::istreambuf_iterator<char>(input)),
             std::istreambuf_iterator<char>()
         );
+        return parseText(text, path);
+    }
+
+    static Json parseText(const std::string& text, const std::string& path = "JSON")
+    {
         Parser parser(text);
         Json result = parser.parse();
         parser.skipWhitespace();
@@ -220,7 +225,8 @@ private:
                     throw std::runtime_error("JSON object key must be a string");
                 std::string key = parseString();
                 expect(':');
-                object.emplace(std::move(key), parseValue());
+                if (!object.emplace(std::move(key), parseValue()).second)
+                    throw std::runtime_error("Duplicate JSON key");
                 skipWhitespace();
                 char c = take();
                 if (c == '}')
