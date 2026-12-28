@@ -26,10 +26,30 @@ foreach(app opengltest jelt_test)
     add_test(NAME ${app}_smoke COMMAND ${app} --smoke-test)
     set_tests_properties(${app}_smoke PROPERTIES TIMEOUT 90 FAIL_REGULAR_EXPRESSION "ERROR::")
 endforeach()
-target_sources(opengltest PRIVATE opengltest/src/gameEngine.cpp)
-target_link_libraries(opengltest PRIVATE freetype)
+set(OPENAL_ROOT "${CMAKE_SOURCE_DIR}/third_party/openal")
+target_sources(opengltest PRIVATE
+    opengltest/src/gameEngine.cpp
+    opengltest/src/game_audio.cpp
+    opengltest/src/spatial_audio_controller.cpp
+    "${CMAKE_SOURCE_DIR}/exploration/src/exploration_system.cpp"
+    "${CMAKE_SOURCE_DIR}/basement/src/anomaly_system.cpp"
+)
+target_include_directories(opengltest PRIVATE
+    "${OPENAL_ROOT}/include"
+    "${CMAKE_SOURCE_DIR}/exploration/include"
+    "${CMAKE_SOURCE_DIR}/basement/include"
+)
+target_link_libraries(opengltest PRIVATE
+    freetype
+    "${OPENAL_ROOT}/lib/Win64/OpenAL32.lib"
+)
+add_custom_command(TARGET opengltest POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${OPENAL_ROOT}/bin/Win64/OpenAL32.dll"
+        "$<TARGET_FILE_DIR:opengltest>/OpenAL32.dll"
+    COMMENT "Copy OpenAL32.dll next to opengltest"
+)
 target_sources(jelt_test PRIVATE jelt_test/src/file_dialog.cpp)
 target_link_libraries(jelt_test PRIVATE imgui comdlg32)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT opengltest)
 add_custom_target(vendor_apps DEPENDS opengltest jelt_test)
-
