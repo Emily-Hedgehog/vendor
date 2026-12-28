@@ -10,7 +10,7 @@
 |---|---|
 | `include/exploration/exploration_system.h` | 全部对外类型与接口（唯一入口头文件） |
 | `src/exploration_system.cpp` | 交互筛选、背包、查看、进度解锁、存档快照、事件 |
-| `config/collectibles.json` | 12 件成长资料 + 10 段声音线索（共 22 件）与地下室解锁规则 |
+| `config/collectibles.json` | 12 件成长资料 + 11 条记忆线索（10 段声音 + 任务四新增挂钟，共 23 件）与地下室解锁规则 |
 | `docs/详细设计.md` | 流程图、数据结构、配置表、接口、异常处理、接入步骤 |
 | `docs/声音线索补充设计.md` | 依据《故事情节》补充的声景、声音异常与 10 段可收集记忆声片 |
 | `tests/exploration_tests.cpp` | 无第三方依赖的单元测试 |
@@ -34,7 +34,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I include `
 .\exploration_tests.exe config\collectibles.json
 ```
 
-预期：`checks=173 failures=0`，`ALL_PASS`。
+预期：`checks=175 failures=0`，`ALL_PASS`。
 
 ## 最小接入示意（伪代码，位于游戏逻辑层即可）
 

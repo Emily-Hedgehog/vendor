@@ -195,6 +195,15 @@
       "audioCue": "confession_tape",
       "pickupPrompt": "封存「磁带里的自白」",
       "viewText": "磁带里传来你平静的声音：“门是我锁的。灯是我关的。等他们都不再出声，就没人再吵了。”磁带到头，咔的一声，像有什么东西终于松开了。"
+    },
+    {
+      "id": "clue_stopped_clock",
+      "name": "停摆的挂钟",
+      "category": "memory_clue",
+      "chapter": "sealed",
+      "audioCue": "stopped_clock",
+      "pickupPrompt": "封存「停摆的挂钟」",
+      "viewText": "挂钟的指针死死停在凌晨 3 点 17 分。你把时间重新拨到这一刻，齿轮里传来一声轻响——这是那晚所有声音开始的时刻。"
     }
   ]
 }

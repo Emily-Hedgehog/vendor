@@ -62,18 +62,18 @@ void test_catalog(const std::string& configPath)
 {
     const ExplorationConfig config = load_config_file(configPath);
     const ExplorationService service(config);
-    check(service.catalog().size() == 22, "catalog loads 22 items");
+    check(service.catalog().size() == 23, "catalog loads 23 items");
     check(service.config().inventoryCapacity == 24, "inventory capacity parsed");
 
     const ProgressSummary initial = service.progress();
-    check(initial.totalItems == 22, "progress total = 22");
+    check(initial.totalItems == 23, "progress total = 23");
     check(initial.collectedItems == 0, "new game starts empty");
     check(initial.growthTotal == 12, "12 growth materials");
-    check(initial.clueTotal == 10, "10 sound memory clues");
+    check(initial.clueTotal == 11, "11 story memory clues (10 sound fragments + stopped clock)");
     check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::Photo)] == 4, "4 photos");
     check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::Book)] == 4, "4 books");
     check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::Paper)] == 4, "4 papers");
-    check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::MemoryClue)] == 10, "10 clues");
+    check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::MemoryClue)] == 11, "11 clues");
     check(!initial.basementUnlocked, "basement locked on new game");
     check(initial.growthStillNeeded == 10, "initial growth deficit = 10");
     check(initial.missingRequiredItems.size() == 3, "three mandatory growth items missing");
@@ -214,8 +214,8 @@ void test_pickup_inventory_view(const ExplorationConfig& config)
     check(entry && entry->category == ItemCategory::Photo &&
           entry->group == ItemGroup::GrowthMaterial && !entry->viewed &&
           entry->acquiredSequence == 0, "inventory entry metadata");
-    check(std::abs(first.progress.completionPercent - 100.0f / 22.0f) < 0.001f,
-          "completion percent = 1/22");
+    check(std::abs(first.progress.completionPercent - 100.0f / 23.0f) < 0.001f,
+          "completion percent = 1/23");
     events = service.drainEvents();
     check(count_events(events, ExplorationEventType::ItemCollected) == 1, "ItemCollected event emitted");
     check(count_events(events, ExplorationEventType::ProgressChanged) == 1, "ProgressChanged event emitted");
@@ -316,7 +316,7 @@ void test_progress_and_unlock(const ExplorationConfig& config)
     }
     const ProgressSummary done = service.progress();
     check(done.basementUnlocked, "basement stays unlocked");
-    check(done.collectedItems == 22 && done.growthCollected == 12 && done.clueCollected == 10,
+    check(done.collectedItems == 23 && done.growthCollected == 12 && done.clueCollected == 11,
           "all items counted");
     check(done.growthStillNeeded == 0 && done.missingRequiredItems.empty(), "no missing requirements");
     check(done.completionPercent == 100.0f, "completion percent reaches 100");
