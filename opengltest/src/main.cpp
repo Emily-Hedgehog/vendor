@@ -1,9 +1,11 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <gameEngine.h>
+#include <filesystem>
+#include "haunt/session.h"
+#include "../../tests/haunt_playtest.h"
 #include "game_audio.h"
 #include "exploration/exploration_system.h"
 #include "basement/anomaly_system.h"
-
 #include <algorithm>
 #include <exception>
 #include <memory>
@@ -13,6 +15,9 @@
 class ExampleGame : public gameConfig
 {
 public:
+    bool smoke = false;
+    bool replay = false;
+    std::optional<haunt::Playtest> test;
     void loadConfig(gameEngine& engine) override
     {
         engine.setInitialNodeModelMatrix(
@@ -46,81 +51,21 @@ public:
 
     void onUpdate(gameEngine& engine) override
     {
-        if (audio)
-            audio->update(engine.playercam->Position, engine.playercam->Yaw);
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_E))
+        if (test) test->run();
+        else
         {
-            engine.toggleFlashlight();
+            const auto focusedBefore = engine.getFocusedObject();
+            bool wasDoorOpenBefore = false;
+            if (focusedBefore)
+            {
+                auto found = engine.loader->doorMap.find(*focusedBefore);
+                if (found != engine.loader->doorMap.end())
+                    wasDoorOpenBefore = found->second;
+            }
+            session->update();
             if (audio)
-                audio->play(GameAudioCue::LightSwitch, engine.getCameraPosition());
-        }
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_F))
-        {
-            auto target = engine.getFocusedObject();
-            if (target)
-            {
-                const bool basementDoor = isBasementDoor(*target);
-                if (basementDoor && exploration && !exploration->progress().basementUnlocked)
-                {
-                    notice = "The basement door is sealed. Collect more growth materials.";
-                }
-                else
-                {
-                    bool wasOpen = false;
-                    auto found = engine.loader->doorMap.find(*target);
-                    if (found != engine.loader->doorMap.end())
-                        wasOpen = found->second;
-                    if (engine.toggleDoor(*target) && audio)
-                    {
-                        audio->play(wasOpen ? GameAudioCue::DoorClose : GameAudioCue::DoorOpen,
-                                    focusPoint(engine, 1.6f));
-                    }
-                }
-            }
-        }
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_G))
-        {
-               engine.change_red();
-               engine.setMoveMode(10.0f);
-               if (audio)
-               {
-                   const glm::vec3 eye = engine.getCameraPosition();
-                   glm::vec3 behind(-engine.getCameraForward().x, 0.0f,
-                                    -engine.getCameraForward().z);
-                   if (glm::length(behind) > 1.0e-4f)
-                   {
-                       behind = glm::normalize(behind) * 6.0f;
-                       audio->play(GameAudioCue::WolfHowl, eye + behind);
-                   }
-               }
-        }
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_Q))
-        {
-            auto target = engine.getFocusedObject();
-            if (target)
-            {
-                if (*target == "ARCH_SwitchesSockets_65")
-                {
-                    engine.change_light();
-                    if (audio)
-                        audio->play(GameAudioCue::LightSwitch, focusPoint(engine, 1.6f));
-                }
-                else if (const std::string* itemId = mappedItem(*target))
-                    collectFocused(engine, *target, *itemId);
-                else
-                    engine.get_obj(10.0f);
-            }
-        }
-
-        if (engine.getKeyPressed(GLFW_KEY_Q))
-        {
-            auto target = engine.getFocusedObject();
-            if (target && *target == "PROP_Corridor_Photo_3_147")
-                engine.changeStateofSubWindow("", true);
+                audio->update(engine.playercam->Position, engine.playercam->Yaw);
+            frameGameplay(engine, focusedBefore, wasDoorOpenBefore);
         }
 
         engine.text(
@@ -136,54 +81,32 @@ public:
         if (target)
             engine.text(*target, 60.0f, 60.0f, 0.5f);
 
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_K))
-        {
-            engine.takePhotoNow();
-        }
-
-        if (engine.getKeyPressed(GLFW_KEY_TAB))
-        {
-            engine.changeStateofSubWindow("Ghost", true);
-        }
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_Z))
-        {
-            engine.change_light();
-            if (audio)
-                audio->play(GameAudioCue::LightSwitch, engine.getCameraPosition());
-        }
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_B))
-            viewNextItem();
-
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_H))
-            completeGrowthForDemo(engine);
-
-        updateBasement(engine);
-
-        // ASCII HUD (the engine's bitmap font only contains ASCII glyphs).
-        if (exploration)
-        {
-            const auto p = exploration->progress();
-            engine.text("EXPLORATION  Growth " + std::to_string(p.growthCollected) + "/" +
-                        std::to_string(p.growthTotal) + "  Clues " +
-                        std::to_string(p.clueCollected) + "/" + std::to_string(p.clueTotal),
-                        60.0f, 1085.0f, 0.42f, glm::vec3(0.98f, 0.80f, 0.45f));
-            auto focused = engine.getFocusedObject();
-            if (focused)
-            {
-                if (const std::string* itemId = mappedItem(*focused))
-                {
-                    const bool owned = exploration->inventory().contains(*itemId);
-                    engine.text(owned ? ("Collected: " + *itemId)
-                                      : ("[Q] Collect: " + *itemId),
-                                60.0f, 1058.0f, 0.42f, glm::vec3(0.55f, 0.90f, 0.82f));
-                }
+        if (smoke) {
+            if (++frames == 2) {
+                // Verify that the shipped scene supports the corridor encounter.
+                haunt::Controller probe(1);
+                haunt::Frame input{{2,-7},1};
+                probe.tick(*session,input,0);
+                input.shot=true;
+                probe.tick(*session,input,3);
+                probe.tick(*session,input,0.8);
+                if (probe.state!=haunt::State::Approach)
+                    std::cerr<<"ERROR::Haunt corridor route unavailable\n";
+                session->capture(probe);
+                auto drawn=engine.ghost->getPos();
+                if (haunt::distance(probe.ghost,{drawn.x,drawn.z})>0.001)
+                    std::cerr<<"ERROR::Haunt photo position mismatch\n";
+                const std::string lamp="CEIL_Fixture_Corridor_B_75";
+                auto initial=session->light(lamp);
+                if (!initial || !session->toggleLight(lamp) || session->light(lamp)==initial ||
+                    !session->toggleLight(lamp) || session->light(lamp)!=initial)
+                    std::cerr<<"ERROR::Haunt lamp toggle failed\n";
+                if (!session->toggleDoor("ARCH_Door_Bedroom_35") ||
+                    session->open("ARCH_Door_Bedroom_35") ||
+                    !session->toggleDoor("ARCH_Door_Bedroom_35"))
+                    std::cerr<<"ERROR::Haunt animated door guard failed\n";
             }
-            engine.text("[Q] Collect  [B] View next item  [H] File remaining growth  [T] Basement action",
-                        60.0f, 1031.0f, 0.36f, glm::vec3(0.72f, 0.78f, 0.88f));
-            if (!notice.empty())
-                engine.text(notice, 60.0f, 1004.0f, 0.42f, glm::vec3(0.95f, 0.95f, 0.95f));
+            if (frames>=3) glfwSetWindowShouldClose(engine.window,true);
         }
 
         switch(engine.getCamPos())
@@ -259,10 +182,13 @@ public:
                 break;  
             }
         }
+        drawExplorationHud(engine);
     }
 
     void onStart(gameEngine& engine)override
     {
+        session.emplace(engine);
+        if (replay) test.emplace(*session);
         engine.loadPhotoTexture("", "skybox/front.png");
         try
         {
@@ -278,10 +204,9 @@ public:
             std::cerr << "Gameplay config error: " << e.what() << std::endl;
             notice = "Gameplay config error - see console.";
         }
-        audio = std::make_unique<GameAudio>("resources/audio");
+        if (!smoke && !replay)
+            audio = std::make_unique<GameAudio>("resources/audio");
     }
-
-private:
     static const std::string* mappedItem(const std::string& node)
     {
         static const std::unordered_map<std::string, std::string> mapping = {
@@ -538,7 +463,80 @@ private:
             engine.text("[T] Escape basement", 1180.0f, y, 0.42f, glm::vec3(0.98f, 0.85f, 0.50f));
     }
 
-    private:
+    void frameGameplay(gameEngine& engine, const std::optional<std::string>& focusedBefore,
+                       bool wasDoorOpenBefore)
+    {
+        auto pressed = [&](int key) { return engine.getKeyPressedThisMoment(key); };
+        if (!audio && !exploration)
+            return;
+        if (pressed(GLFW_KEY_E) && audio)
+            audio->play(GameAudioCue::LightSwitch, engine.getCameraPosition());
+        if (pressed(GLFW_KEY_F))
+        {
+            if (focusedBefore && isBasementDoor(*focusedBefore) && exploration &&
+                !exploration->progress().basementUnlocked)
+            {
+                // New haunt session already toggled it; re-seal until materials are complete.
+                engine.setDoorOpen(*focusedBefore, wasDoorOpenBefore);
+                notice = "The basement door is sealed. Collect more growth materials.";
+            }
+            else if (focusedBefore && audio)
+            {
+                audio->play(wasDoorOpenBefore ? GameAudioCue::DoorClose : GameAudioCue::DoorOpen,
+                            focusPoint(engine, 1.6f));
+            }
+        }
+        if (pressed(GLFW_KEY_G) && audio)
+        {
+            const glm::vec3 eye = engine.getCameraPosition();
+            glm::vec3 behind(-engine.getCameraForward().x, 0.0f, -engine.getCameraForward().z);
+            if (glm::length(behind) > 1.0e-4f)
+            {
+                behind = glm::normalize(behind) * 6.0f;
+                audio->play(GameAudioCue::WolfHowl, eye + behind);
+            }
+        }
+        const bool wallSwitch = focusedBefore && *focusedBefore == "ARCH_SwitchesSockets_65";
+        if ((pressed(GLFW_KEY_Z) || (pressed(GLFW_KEY_Q) && wallSwitch)) && audio)
+            audio->play(GameAudioCue::LightSwitch, focusPoint(engine, 1.6f));
+        if (pressed(GLFW_KEY_Q) && focusedBefore)
+        {
+            if (const std::string* itemId = mappedItem(*focusedBefore))
+                collectFocused(engine, *focusedBefore, *itemId);
+        }
+        if (pressed(GLFW_KEY_B))
+            viewNextItem();
+        if (pressed(GLFW_KEY_J))
+            completeGrowthForDemo(engine);
+        updateBasement(engine);
+    }
+
+    void drawExplorationHud(gameEngine& engine)
+    {
+        if (!exploration)
+            return;
+        const auto p = exploration->progress();
+        engine.text("EXPLORATION  Growth " + std::to_string(p.growthCollected) + "/" +
+                    std::to_string(p.growthTotal) + "  Clues " +
+                    std::to_string(p.clueCollected) + "/" + std::to_string(p.clueTotal),
+                    60.0f, 1000.0f, 0.42f, glm::vec3(0.98f, 0.80f, 0.45f));
+        auto focused = engine.getFocusedObject();
+        if (focused)
+        {
+            if (const std::string* itemId = mappedItem(*focused))
+            {
+                const bool owned = exploration->inventory().contains(*itemId);
+                engine.text(owned ? ("Collected: " + *itemId) : ("[Q] Collect: " + *itemId),
+                            60.0f, 973.0f, 0.42f, glm::vec3(0.55f, 0.90f, 0.92f));
+            }
+        }
+        engine.text("[Q] Collect  [B] View next item  [J] File remaining growth  [T] Basement action",
+                    60.0f, 946.0f, 0.36f, glm::vec3(0.72f, 0.78f, 0.88f));
+        if (!notice.empty())
+            engine.text(notice, 60.0f, 919.0f, 0.42f, glm::vec3(0.95f, 0.95f, 0.95f));
+    }
+
+private:
     std::unique_ptr<GameAudio> audio;
     std::unique_ptr<exploration::ExplorationConfig> explorationConfig;
     std::unique_ptr<exploration::ExplorationService> exploration;
@@ -546,12 +544,21 @@ private:
     std::unique_ptr<basement::BasementAnomalySystem> basement;
     std::string notice = "Explore the old house and look for growth materials.";
     int viewIndex = -1;
+    int frames=0;
+    std::optional<haunt::Session> session;
 };
 
-int main()
+int main(int argc, char** argv)
 {
+    // The launcher and CTest both start outside the asset directory.
+    std::filesystem::current_path(std::filesystem::absolute(argv[0]).parent_path());
+    const bool smoke=argc>1 && std::string(argv[1])=="--smoke-test";
+    const bool replay=argc>1 && std::string(argv[1])=="--haunt-playtest";
+    if ((smoke || replay) && glfwInit()) glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
     gameEngine engine;
     ExampleGame game;
+    game.smoke=smoke;
+    game.replay=replay;
     engine.active(game);
-    return 0;
+    return game.test && game.test->failed ? 1 : 0;
 }
