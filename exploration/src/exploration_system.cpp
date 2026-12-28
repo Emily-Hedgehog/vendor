@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <set>
@@ -226,7 +227,7 @@ ExplorationConfig load_config_file(const std::string& path)
 {
     try
     {
-        std::ifstream input(path, std::ios::binary);
+        std::ifstream input(std::filesystem::u8path(path), std::ios::binary);
         if (!input)
             throw ExplorationConfigError("无法打开配置文件：" + path);
         std::ostringstream buffer;

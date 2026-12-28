@@ -5,6 +5,7 @@
 /CMakeUserPresets.json
 /opengltest/*.exe
 /jelt_test/*.exe
+/interactive_demo/bin/
 */*.pdb
 */*.ilk
 */frame*.ppm

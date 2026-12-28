@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <limits>
@@ -275,7 +276,7 @@ BasementConfig load_basement_config_file(const std::string& path)
 {
     try
     {
-        std::ifstream input(path, std::ios::binary);
+        std::ifstream input(std::filesystem::u8path(path), std::ios::binary);
         if (!input)
             throw BasementConfigError("无法打开地下室配置：" + path);
         std::ostringstream buffer;
