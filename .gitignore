@@ -4,7 +4,9 @@
 /cmake-build-*/
 /CMakeUserPresets.json
 /opengltest/*.exe
+/opengltest/OpenAL32.dll
 /jelt_test/*.exe
+/interactive_demo/bin/
 */*.pdb
 */*.ilk
 */frame*.ppm

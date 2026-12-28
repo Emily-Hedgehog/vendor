@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "taskRequiredAnomalies": [
+    "breaker",
+    "music_box",
+    "phone_ringing",
+    "photo_changed",
+    "clock_stopped",
+    "furniture_shift",
+    "radio_auto",
+    "vent_scream",
+    "storage_locked",
+    "emergency_call",
+    "confession_tape"
+  ],
+  "anomalies": [
+    {
+      "id": "breaker",
+      "name": "电闸损坏",
+      "category": "electrical",
+      "description": "地下室照明全部熄灭，电闸箱里少了一枚保险丝，闸刀处于落下状态。",
+      "rewardItemId": "sound_rainy_argument",
+      "steps": [
+        {
+          "id": "fuse_found",
+          "action": "collect_part",
+          "key": "fuse_01",
+          "hint": "电闸箱缺了一枚保险丝。先到入口工具架上找备用保险丝。"
+        },
+        {
+          "id": "fuse_installed",
+          "action": "install_part",
+          "key": "fuse_01",
+          "requires": ["fuse_found"],
+          "hint": "把备用保险丝装回电闸箱，再合上闸刀恢复供电。"
+        }
+      ]
+    },
+    {
+      "id": "music_box",
+      "name": "走调的八音盒",
+      "category": "media_playback",
+      "description": "杂物架上的旧八音盒自己慢慢上弦，发出走调的摇篮曲，末尾夹着一声落锁。",
+      "rewardItemId": "clue_music_box",
+      "steps": [
+        {
+          "id": "crank_found",
+          "action": "collect_part",
+          "key": "music_box_crank",
+          "hint": "八音盒的发条钥匙掉在了旁边的旧书堆里，找找看。"
+        },
+        {
+          "id": "crank_wound",
+          "action": "wind_crank",
+          "key": "music_box_crank",
+          "requires": ["crank_found"],
+          "hint": "把发条钥匙插回八音盒并上满一圈，让旋律完整走完。"
+        }
+      ]
+    },
+    {
+      "id": "phone_ringing",
+      "name": "电话持续响起",
+      "category": "communication",
+      "description": "墙上的旧分机一遍遍振铃，听筒拿起后只有忙音，墙上便签写着“家人分机 0317”。",
+      "rewardItemId": "sound_unanswered_phone",
+      "steps": [
+        {
+          "id": "dial_family_extension",
+          "action": "dial_number",
+          "key": "0317",
+          "hint": "按便签上的分机号 0317 回拨，听听留言是谁留下的。"
+        }
+      ]
+    },
+    {
+      "id": "photo_changed",
+      "name": "墙上照片发生变化",
+      "category": "photo_evidence",
+      "description": "墙上的全家福多出了一个背对镜头的模糊人影，微光下看不清它手里拖着什么。",
+      "rewardItemId": "sound_dragging",
+      "steps": [
+        {
+          "id": "photograph_changed_portrait",
+          "action": "take_photo",
+          "key": "wall_photo_changed",
+          "hint": "举起相机对准那幅变化的合影拍照，捕捉照片里的异常。"
+        }
+      ]
+    },
+    {
+      "id": "clock_stopped",
+      "name": "时钟停止转动",
+      "category": "timepiece",
+      "description": "走廊挂钟的指针停在 00:00 不动，钟摆却仍在轻响。墙上的旧值日表圈出了 03:17。",
+      "rewardItemId": "clue_stopped_clock",
+      "steps": [
+        {
+          "id": "set_clock_to_incident_time",
+          "action": "set_clock",
+          "key": "hall_clock",
+          "value": 197,
+          "tolerance": 0,
+          "hint": "把走廊挂钟的指针拨到值日表圈出的 03:17（从 00:00 起第 197 分钟）。"
+        }
+      ]
+    },
+    {
+      "id": "furniture_shift",
+      "name": "家具自行位移",
+      "category": "object_displacement",
+      "description": "餐桌翻倒、餐椅散落，地板上的旧压痕与墙上全家福里的摆位完全不同。",
+      "trigger": {
+        "requires": ["breaker"]
+      },
+      "rewardItemId": "sound_glass_break",
+      "steps": [
+        {
+          "id": "chair_head_restored",
+          "action": "place_object",
+          "key": "dining_chair_head",
+          "hint": "按旧照片把主位餐椅推回餐桌正北。"
+        },
+        {
+          "id": "chair_west_restored",
+          "action": "place_object",
+          "key": "dining_chair_west",
+          "hint": "把倒在西侧的餐椅扶回照片里的位置。"
+        },
+        {
+          "id": "table_restored",
+          "action": "place_object",
+          "key": "dining_table",
+          "hint": "把餐桌推回地板旧压痕的正中央。"
+        }
+      ]
+    },
+    {
+      "id": "radio_auto",
+      "name": "收音机自动播放",
+      "category": "media_playback",
+      "description": "恢复供电后旧收音机自己亮起，只有沙沙噪声，旋钮在频段间轻轻抖动。",
+      "trigger": {
+        "requires": ["breaker"]
+      },
+      "rewardItemId": "sound_reversed_lullaby",
+      "steps": [
+        {
+          "id": "tune_to_voice",
+          "action": "tune_frequency",
+          "key": "basement_radio",
+          "value": 103.7,
+          "tolerance": 0.15,
+          "hint": "慢慢旋转调频旋钮，在 87~108 MHz 之间找到传出人声的 103.7 MHz。"
+        }
+      ]
+    },
+    {
+      "id": "vent_scream",
+      "name": "通风管里的惨叫声",
+      "category": "environmental",
+      "description": "供电恢复后通风管开始震动，铁管深处夹杂着半声被截断的惨叫和电流噪声。",
+      "trigger": {
+        "requires": ["breaker", "photo_changed"]
+      },
+      "rewardItemId": "sound_scream_cut",
+      "steps": [
+        {
+          "id": "capture_vent_sound",
+          "action": "capture_sound",
+          "key": "vent_01",
+          "hint": "等通风管震动时靠近管口，用拍照/封存动作记录被截断的惨叫。"
+        }
+      ]
+    },
+    {
+      "id": "storage_locked",
+      "name": "储藏室门被锁住",
+      "category": "access_lock",
+      "description": "储物间的电子密码锁没有电，恢复供电并挪开挡门的家具后，锁屏亮起并显示缺了三位密码碎片。",
+      "trigger": {
+        "requires": ["breaker", "furniture_shift"]
+      },
+      "rewardItemId": "sound_locked_outside",
+      "steps": [
+        {
+          "id": "fragment_a",
+          "action": "collect_fragment",
+          "key": "code_fragment_a",
+          "hint": "第一块密码碎片在翻倒的餐椅下面。"
+        },
+        {
+          "id": "fragment_b",
+          "action": "collect_fragment",
+          "key": "code_fragment_b",
+          "hint": "第二块密码碎片贴在电闸箱内侧。"
+        },
+        {
+          "id": "fragment_c",
+          "action": "collect_fragment",
+          "key": "code_fragment_c",
+          "hint": "第三块密码碎片压在旧电话听筒下面。"
+        },
+        {
+          "id": "enter_storage_code",
+          "action": "unlock_code",
+          "key": "4726",
+          "requires": ["fragment_a", "fragment_b", "fragment_c"],
+          "hint": "三块碎片拼成密码 4726，在储藏室密码锁上输入。"
+        }
+      ]
+    },
+    {
+      "id": "emergency_call",
+      "name": "没有拨完的求救电话",
+      "category": "communication",
+      "description": "旧电话再次响起，这次听筒里传出按键音“1、2”，随后被强行挂断。收音机里的低语提到“最后一个零”。",
+      "trigger": {
+        "requires": ["phone_ringing", "radio_auto"]
+      },
+      "rewardItemId": "sound_emergency_dial",
+      "steps": [
+        {
+          "id": "complete_emergency_number",
+          "action": "dial_number",
+          "key": "120",
+          "hint": "补上被吞掉的最后一位 0，拨出急救号码 120。"
+        }
+      ]
+    },
+    {
+      "id": "confession_tape",
+      "name": "老式录音机自转",
+      "category": "media_playback",
+      "description": "储藏室最深处的老式录音机不知何时接通了电，空转的磁带盘旁边放着一只没有标签的铁盒。",
+      "trigger": {
+        "requires": [
+          "breaker",
+          "music_box",
+          "phone_ringing",
+          "photo_changed",
+          "clock_stopped",
+          "furniture_shift",
+          "radio_auto",
+          "vent_scream",
+          "storage_locked",
+          "emergency_call"
+        ]
+      },
+      "rewardItemId": "sound_confession_tape",
+      "steps": [
+        {
+          "id": "tape_found",
+          "action": "collect_part",
+          "key": "confession_tape",
+          "hint": "打开储藏室铁盒，取出那盘没有标签的磁带。"
+        },
+        {
+          "id": "tape_inserted",
+          "action": "insert_tape",
+          "key": "confession_tape",
+          "requires": ["tape_found"],
+          "hint": "把磁带放进录音机，听完主角亲口留下的自白。"
+        }
+      ]
+    }
+  ]
+}
