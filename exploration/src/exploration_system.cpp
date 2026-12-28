@@ -202,6 +202,7 @@ ExplorationConfig parse_config_text(const std::string& jsonText,
             item.viewText = require_string(entry, "viewText", context);
             item.pickupPrompt = optional_string(entry, "pickupPrompt", "", context);
             item.viewAsset = optional_string(entry, "viewAsset", "", context);
+            item.audioCue = optional_string(entry, "audioCue", "", context);
             if (item.pickupPrompt.empty())
                 item.pickupPrompt = default_pickup_prompt(item.name);
             config.items.push_back(std::move(item));
@@ -337,6 +338,8 @@ void ExplorationService::validate_config() const
             throw ExplorationConfigError("物品名称不能为空：" + item.id);
         if (item.viewText.empty())
             throw ExplorationConfigError("物品查看文本不能为空：" + item.id);
+        if (item.category == ItemCategory::MemoryClue && item.audioCue.empty())
+            throw ExplorationConfigError("记忆线索必须配置 audioCue：" + item.id);
         if (!ids.insert(item.id).second)
             throw ExplorationConfigError("物品 ID 重复：" + item.id);
         if (group_of(item.category) == ItemGroup::GrowthMaterial)
@@ -594,6 +597,7 @@ ViewResult ExplorationService::openItem(const ItemId& itemId)
     view.chapter = definition->chapter;
     view.text = definition->viewText;
     view.asset = definition->viewAsset;
+    view.audioCue = definition->audioCue;
     view.firstView = firstView;
 
     result.status = ViewStatus::Success;

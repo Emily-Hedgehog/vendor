@@ -62,6 +62,7 @@ struct ItemDefinition
     std::string viewText;      // 查看物品时显示的正文/旁白
     std::string pickupPrompt;  // 可交互时显示的提示，例如“拾取「童年的合影」”
     std::string viewAsset;     // 可选的图片/模型资源键，由 UI 适配层解释
+    std::string audioCue;      // 可选的声音线索资源键；记忆声片必填，由音频适配层播放
 };
 
 struct BasementRule
@@ -288,6 +289,7 @@ struct ItemView
     Chapter chapter = Chapter::Memories;
     std::string text;
     std::string asset;
+    std::string audioCue;
     bool firstView = false;
 };
 

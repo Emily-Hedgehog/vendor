@@ -62,27 +62,44 @@ void test_catalog(const std::string& configPath)
 {
     const ExplorationConfig config = load_config_file(configPath);
     const ExplorationService service(config);
-    check(service.catalog().size() == 16, "catalog loads 16 items");
+    check(service.catalog().size() == 22, "catalog loads 22 items");
     check(service.config().inventoryCapacity == 24, "inventory capacity parsed");
 
     const ProgressSummary initial = service.progress();
-    check(initial.totalItems == 16, "progress total = 16");
+    check(initial.totalItems == 22, "progress total = 22");
     check(initial.collectedItems == 0, "new game starts empty");
     check(initial.growthTotal == 12, "12 growth materials");
-    check(initial.clueTotal == 4, "4 memory clues");
+    check(initial.clueTotal == 10, "10 sound memory clues");
     check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::Photo)] == 4, "4 photos");
     check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::Book)] == 4, "4 books");
     check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::Paper)] == 4, "4 papers");
-    check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::MemoryClue)] == 4, "4 clues");
+    check(initial.categoryTotal[static_cast<std::size_t>(ItemCategory::MemoryClue)] == 10, "10 clues");
     check(!initial.basementUnlocked, "basement locked on new game");
     check(initial.growthStillNeeded == 10, "initial growth deficit = 10");
-    check(initial.missingRequiredItems.size() == 4, "four mandatory items missing");
+    check(initial.missingRequiredItems.size() == 3, "three mandatory growth items missing");
     check(initial.completionPercent == 0.0f, "initial percent = 0");
 
     const ItemDefinition* book = service.catalog().find("book_father_diary");
     check(book != nullptr && book->category == ItemCategory::Book &&
-          book->chapter == Chapter::Sealed && group_of(book->category) == ItemGroup::GrowthMaterial,
+          book->chapter == Chapter::Memories && group_of(book->category) == ItemGroup::GrowthMaterial,
           "item definition fields and derived group");
+    const ItemDefinition* tape = service.catalog().find("sound_confession_tape");
+    check(tape != nullptr && tape->category == ItemCategory::MemoryClue &&
+          tape->chapter == Chapter::Sealed && tape->audioCue == "confession_tape",
+          "sound clue carries chapter and audioCue metadata");
+    for (const auto& item : service.catalog().items())
+    {
+        if (item.category == ItemCategory::MemoryClue)
+        {
+            check(!item.audioCue.empty() && item.chapter == Chapter::Sealed,
+                  "every memory clue is a sealed-chapter sound fragment: " + item.id);
+        }
+        else
+        {
+            check(item.audioCue.empty() && item.chapter == Chapter::Memories,
+                  "growth material belongs to chapter 1 memories: " + item.id);
+        }
+    }
     check(group_of(ItemCategory::MemoryClue) == ItemGroup::MemoryClue, "clue group");
     check(std::string(to_string(ItemCategory::MemoryClue)) == "memory_clue", "category string");
 
@@ -97,6 +114,7 @@ void test_catalog(const std::string& configPath)
         {"impossible threshold", R"({"schemaVersion":1,"inventoryCapacity":4,"basementRule":{"minimumGrowthCollected":2,"requiredItemIds":[]},"items":[{"id":"x","name":"X","category":"photo","chapter":"memories","viewText":"t"}]})"},
         {"unknown requirement", R"({"schemaVersion":1,"inventoryCapacity":4,"basementRule":{"minimumGrowthCollected":0,"requiredItemIds":["missing"]},"items":[{"id":"x","name":"X","category":"photo","chapter":"memories","viewText":"t"}]})"},
         {"missing view text", R"({"schemaVersion":1,"inventoryCapacity":4,"basementRule":{"minimumGrowthCollected":0,"requiredItemIds":[]},"items":[{"id":"x","name":"X","category":"photo","chapter":"memories"}]})"},
+        {"sound clue without audioCue", R"({"schemaVersion":1,"inventoryCapacity":4,"basementRule":{"minimumGrowthCollected":0,"requiredItemIds":[]},"items":[{"id":"s","name":"S","category":"memory_clue","chapter":"sealed","viewText":"listen"}]})"},
     };
     for (const auto& item : invalidConfigs)
     {
@@ -196,7 +214,8 @@ void test_pickup_inventory_view(const ExplorationConfig& config)
     check(entry && entry->category == ItemCategory::Photo &&
           entry->group == ItemGroup::GrowthMaterial && !entry->viewed &&
           entry->acquiredSequence == 0, "inventory entry metadata");
-    check(std::abs(first.progress.completionPercent - 6.25f) < 0.001f, "completion percent = 1/16");
+    check(std::abs(first.progress.completionPercent - 100.0f / 22.0f) < 0.001f,
+          "completion percent = 1/22");
     events = service.drainEvents();
     check(count_events(events, ExplorationEventType::ItemCollected) == 1, "ItemCollected event emitted");
     check(count_events(events, ExplorationEventType::ProgressChanged) == 1, "ProgressChanged event emitted");
@@ -241,6 +260,10 @@ void test_pickup_inventory_view(const ExplorationConfig& config)
     check(service.inventory().entries_of(ItemCategory::Photo).size() == 2, "filter photos");
     check(service.inventory().entries_of(ItemGroup::GrowthMaterial).size() == 2, "filter growth materials");
     check(service.inventory().entries_of(ItemGroup::MemoryClue).size() == 1, "filter clues");
+    const ViewResult clueView = service.openItem("clue_music_box");
+    check(clueView.succeeded() && clueView.view && clueView.view->audioCue == "clue_music_box" &&
+          clueView.view->chapter == Chapter::Sealed && clueView.view->text.find("落锁") != std::string::npos,
+          "sound clue view exposes audioCue and transcript");
     const ProgressSummary p = service.progress();
     check(p.growthCollected == 2 && p.clueCollected == 1 && p.categoryCollected[0] == 2 &&
           p.categoryCollected[3] == 1, "progress counts groups and categories");
@@ -262,46 +285,46 @@ void test_pickup_inventory_view(const ExplorationConfig& config)
 void test_progress_and_unlock(const ExplorationConfig& config)
 {
     ExplorationService service(config);
-    bool earlyUnlock = false;
     int unlockEvents = 0;
     for (const auto& item : config.items)
     {
         const PickupResult result = service.pickUp(candidate(item.id, item.id, 0, 0, -1));
         check(result.succeeded(), "pickup " + item.id);
         const auto events = service.drainEvents();
-        if (item.id != "clue_basement_key" && result.progress.basementUnlocked)
-            earlyUnlock = true;
         unlockEvents += count_events(events, ExplorationEventType::BasementUnlocked);
-        if (item.id == "paper_movie_ticket")
+        if (item.id == "paper_report_card")
         {
-            check(result.progress.growthCollected == 12, "all 12 growth materials collected");
-            check(result.progress.clueCollected == 0, "no clues yet");
+            check(result.progress.growthCollected == 10, "ten growth materials collected");
             check(result.progress.growthStillNeeded == 0, "growth count requirement met");
             check(!result.progress.basementUnlocked &&
                   result.progress.missingRequiredItems.size() == 1 &&
-                  result.progress.missingRequiredItems[0] == "clue_basement_key",
-                  "still locked: mandatory clue missing");
+                  result.progress.missingRequiredItems[0] == "paper_letter_home",
+                  "still locked: mandatory growth letter missing");
         }
-        if (item.id == "clue_music_box")
+        if (item.id == "paper_movie_ticket")
         {
-            check(result.progress.clueCollected == 1 &&
-                  result.progress.missingRequiredItems.size() == 1 &&
-                  !result.progress.basementUnlocked, "non-required clue does not unlock");
+            check(result.progress.growthCollected == 12 && result.progress.clueCollected == 0,
+                  "all 12 growth materials collected before basement sounds");
+            check(result.progress.basementUnlocked, "chapter-1 materials unlock the basement");
+            check(unlockEvents == 1, "unlock happens once at the final mandatory threshold");
+        }
+        if (item.id == "sound_unanswered_phone")
+        {
+            check(result.progress.clueCollected == 2 && result.progress.basementUnlocked,
+                  "basement sound clues do not lock or re-trigger the entrance");
         }
     }
     const ProgressSummary done = service.progress();
-    check(!earlyUnlock, "basement never unlocks before both conditions");
-    check(done.basementUnlocked, "basement unlocks after growth>=10 and all required items");
-    check(done.collectedItems == 16 && done.growthCollected == 12 && done.clueCollected == 4,
+    check(done.basementUnlocked, "basement stays unlocked");
+    check(done.collectedItems == 22 && done.growthCollected == 12 && done.clueCollected == 10,
           "all items counted");
     check(done.growthStillNeeded == 0 && done.missingRequiredItems.empty(), "no missing requirements");
     check(done.completionPercent == 100.0f, "completion percent reaches 100");
     check(unlockEvents == 1, "BasementUnlocked emitted exactly once");
 
     // 不满足数量门槛：只收齐必需项仍然锁定。
-    ExplorationConfig thresholdConfig = config;
-    ExplorationService threshold(thresholdConfig);
-    for (const char* id : {"photo_childhood", "book_father_diary", "paper_letter_home", "clue_basement_key"})
+    ExplorationService threshold(config);
+    for (const char* id : {"photo_childhood", "book_father_diary", "paper_letter_home"})
     {
         const auto result = threshold.pickUp(candidate(id, id, 0, 0, -1));
         check(result.succeeded() && !result.progress.basementUnlocked,
@@ -311,6 +334,47 @@ void test_progress_and_unlock(const ExplorationConfig& config)
     check(!partial.basementUnlocked && partial.missingRequiredItems.empty() &&
           partial.growthStillNeeded == 7, "explicit report of remaining growth count");
     threshold.drainEvents();
+
+    // 数量达标但缺一项必需资料：仍不解锁；补齐后立即解锁。
+    ExplorationService countOnly(config);
+    for (const auto& item : config.items)
+    {
+        if (item.category == ItemCategory::MemoryClue || item.id == "paper_letter_home")
+            continue;
+        if (item.id == "paper_movie_ticket")
+            continue; // 只先收 10 件非必需资料中的 10 件
+        countOnly.pickUp(candidate(item.id, item.id, 0, 0, -1));
+    }
+    const ProgressSummary ten = countOnly.progress();
+    check(ten.growthCollected == 10 && !ten.basementUnlocked &&
+          ten.missingRequiredItems.size() == 1 &&
+          ten.missingRequiredItems[0] == "paper_letter_home",
+          "ten growth items without mandatory letter stay locked");
+    countOnly.drainEvents();
+    const auto finalLetter = countOnly.pickUp(candidate("paper_letter_home", "paper_letter_home", 0, 0, -1));
+    check(finalLetter.succeeded() && finalLetter.progress.basementUnlocked,
+          "adding mandatory letter unlocks immediately");
+    check(count_events(countOnly.drainEvents(), ExplorationEventType::BasementUnlocked) == 1,
+          "unlock event fires when second condition becomes true");
+
+    // 地下室声音线索是可选的真相收集，不影响第一章进入条件。
+    ExplorationService entryOnly(config);
+    const std::string growthIds[] = {
+        "photo_childhood", "photo_school_gate", "photo_family_dinner", "photo_old_house",
+        "book_picture_book", "book_textbook", "book_father_diary", "book_recipe",
+        "paper_drawing", "paper_report_card", "paper_letter_home"
+    };
+    bool hasUnlockEvent = false;
+    for (const auto& id : growthIds)
+    {
+        const auto r = entryOnly.pickUp(candidate(id, id, 0, 0, -1));
+        for (const auto& e : entryOnly.drainEvents())
+            if (e.type == ExplorationEventType::BasementUnlocked)
+                hasUnlockEvent = true;
+        check(r.succeeded(), "entry growth pickup " + id);
+    }
+    check(entryOnly.progress().basementUnlocked && entryOnly.progress().clueCollected == 0 &&
+          hasUnlockEvent, "basement is enterable with zero sound clues collected");
 }
 
 void test_persistence(const ExplorationConfig& config)
