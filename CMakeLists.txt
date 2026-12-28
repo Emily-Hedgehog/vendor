@@ -33,3 +33,11 @@ target_link_libraries(jelt_test PRIVATE imgui comdlg32)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT opengltest)
 add_custom_target(vendor_apps DEPENDS opengltest jelt_test)
 
+add_executable(haunt_tests tests/haunt_tests.cpp)
+target_include_directories(haunt_tests PRIVATE opengltest/src)
+add_test(NAME haunt_behavior COMMAND haunt_tests)
+add_test(NAME haunt_playtest COMMAND opengltest --haunt-playtest)
+set_tests_properties(haunt_playtest PROPERTIES TIMEOUT 120
+    PASS_REGULAR_EXPRESSION "PASS: three chapters" FAIL_REGULAR_EXPRESSION "ERROR::")
+add_dependencies(vendor_apps haunt_tests)
+
