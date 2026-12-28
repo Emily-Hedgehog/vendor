@@ -36,6 +36,8 @@ jobs:
       - name: Preserve GitLab history and push master
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+          IDENTITY_MAP: ${{ secrets.GITLAB_IDENTITY_MAP }}
           TARGET: ${{ secrets.GITLAB_REPOSITORY }}
           WRITE_TOKEN: ${{ secrets.GITLAB_WRITE_TOKEN }}
           GIT_TERMINAL_PROMPT: '0'
@@ -56,20 +58,22 @@ jobs:
           remote_git fetch --no-tags "$TARGET" refs/heads/master:refs/heads/target ||
             fail "Cannot fetch GitLab master. Check connectivity, repository URL and token expiry."
 
-          if git merge-base --is-ancestor source target; then
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Only execute the sync helper from the revision that started this workflow.
+          git show "$GITHUB_SHA:.github/gitlab_sync.py" > "$RUNNER_TEMP/gitlab_sync.py"
+          next=$(env -u TARGET -u HEADER python3 -I "$RUNNER_TEMP/gitlab_sync.py")
+          unset IDENTITY_MAP GH_TOKEN
+          if [[ -z "$next" ]]; then
             echo "GitLab already contains GitHub main."
             exit 0
           fi
-          if git merge-base --is-ancestor target source; then
-            next=$(git rev-parse source)
-          else
-            tree=$(git merge-tree --write-tree target source 2>/dev/null) ||
-              fail "Cannot merge automatically. Resolve the conflict on GitLab, then rerun."
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            next=$(git commit-tree "$tree" -p target -p source \
-              -m "Sync GitHub main at $(git rev-parse --short source) into GitLab master")
-          fi
+          [[ "$next" =~ ^[0-9a-f]{40}$ ]] || fail "Invalid sync result."
+          git merge-base --is-ancestor target "$next" || fail "Refusing to replace GitLab history."
           remote_git push "$TARGET" "$next:refs/heads/master" ||
             fail "Push rejected. Check master permissions or rerun if GitLab changed."
+          remote_git fetch --no-tags "$TARGET" refs/heads/master ||
+            fail "Cannot verify GitLab master."
+          git merge-base --is-ancestor "$next" FETCH_HEAD ||
+            fail "GitLab master did not contain the sync commit."
           echo "Synced GitHub main at $(git rev-parse source) to GitLab master."
