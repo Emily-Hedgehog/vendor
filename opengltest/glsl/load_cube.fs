@@ -92,9 +92,14 @@ struct PointLight {
     float intensity;
     bool is_open;
 };  
+uniform float far_plane;
 
 #define NR_POINT_LIGHTS 4
 uniform PointLight pointLights[NR_POINT_LIGHTS];
+uniform samplerCube depthMap0;
+uniform samplerCube depthMap1;
+uniform samplerCube depthMap2;
+uniform samplerCube depthMap3;
 
 // RGB radiant intensity, or a consistent
 // relative intensity in your renderer.
@@ -133,6 +138,26 @@ vec2 getUV(int index)
     return fs_in.TexCoords[0];
 }
 
+
+float ShadowCalculation(
+    vec3 fragPos,
+    vec3 lightPos,
+    samplerCube depthMap,
+    float farPlane,
+    vec3 normal,
+    vec3 lightDir
+)
+{
+     vec3 fragToLight = fragPos - lightPos;
+    float closestDepth = texture(depthMap, fragToLight).r;
+    closestDepth *= farPlane;
+
+    float currentDepth = length(fragToLight);
+    float bias = max(0.05 * (1.0 - dot(normal, lightDir)), 0.005);
+    float shadow = currentDepth - bias > closestDepth ? 1.0 : 0.0;
+
+    return shadow;
+}
 
 // ==========================================
 // Normal Distribution Function
@@ -325,14 +350,11 @@ void main()
 
     L = normalize(L);
 
-    // 光源到片段的方向
-    vec3 lightDir = -L;
-
     // 聚光灯方向
     vec3 spotDir = normalize(spotLight.direction);
 
     // 计算片段与聚光灯方向之间的夹角余弦
-    float theta = dot(lightDir, spotDir);
+    float theta = dot(-L, spotDir);
 
     // 内外锥之间的平滑衰减
     float epsilon =
@@ -486,6 +508,51 @@ void main()
                 pointKD * baseColor.rgb / PI;
 
             float pointNdotL = max(dot(N, pointL), 0.0);
+            float pointShadow = 0.0;
+            if (i == 0)
+            {
+                pointShadow = ShadowCalculation(
+                    fs_in.FragPos,
+                    pointLights[i].position,
+                    depthMap0,
+                    far_plane,
+                    N,
+                    pointL
+                );
+            }
+            else if (i == 1)
+            {
+                pointShadow = ShadowCalculation(
+                    fs_in.FragPos,
+                    pointLights[i].position,
+                    depthMap1,
+                    far_plane,
+                    N,
+                    pointL
+                );
+            }
+            else if (i == 2)
+            {
+                pointShadow = ShadowCalculation(
+                    fs_in.FragPos,
+                    pointLights[i].position,
+                    depthMap2,
+                    far_plane,
+                    N,
+                    pointL
+                );
+            }
+            else if (i == 3)
+            {
+                pointShadow = ShadowCalculation(
+                    fs_in.FragPos,
+                    pointLights[i].position,
+                    depthMap3,
+                    far_plane,
+                    N,
+                    pointL
+                );
+            }
 
             Lo +=
                 (
@@ -495,7 +562,9 @@ void main()
                     pointLights[i].specular
                 ) *
                 pointAttenuation *
-                pointNdotL * pointLights[i].intensity;
+                pointNdotL *
+                pointLights[i].intensity *
+                (1.0 - pointShadow);
         }
     }
 
@@ -508,30 +577,6 @@ void main()
     // 后续会由 IBL 替代。
     vec3 ambient =
         vec3(amblightIntensity) * baseColor.rgb * ao;
-
-    for (int i = 0; i < NR_POINT_LIGHTS; i++)
-    {
-        float pointDistance =
-            length(pointLights[i].position - fs_in.FragPos);
-
-        float pointDenominator =
-            pointLights[i].constant +
-            pointLights[i].linear * pointDistance +
-            pointLights[i].quadratic *
-            pointDistance * pointDistance;
-
-        if (pointDenominator > 0.000001)
-        {
-            float pointAttenuation =
-                1.0 / pointDenominator;
-
-            ambient +=
-                pointLights[i].ambient *
-                baseColor.rgb *
-                ao *
-                pointAttenuation;
-        }
-    }
 
 
     // --------------------------------------

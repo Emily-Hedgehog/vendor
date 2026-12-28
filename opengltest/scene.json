@@ -14,6 +14,7 @@
     "BSMT_Door_Electrical_237": { "tag": "door", "state": false },
 
     "PROP_Corridor_Photo_3_147": { "tag": "show", "state": false },
+    "PROP_Corridor_Photo_2_146": { "tag": "show", "state": false },
     "PROP_Living_Books_Floor_157": { "tag": "show", "state": false },
     "BSMT_Prop_Workshop_Toolbox_279": { "tag": "show", "state": false },
     "PROP_Corridor_Papers_148": {"tag": "show", "state": false},
@@ -27,6 +28,18 @@
       "tag": "move",
       "state": false,
       "translation": [0.05, 0.4, -0.05],
+      "rotation": [0.0, 0.0, 0.0]
+    },
+    "ARCH_SwitchesSockets_65" :{
+      "tag": "move",
+      "state": false,
+      "translation": [0.0,0.0,0.0],
+      "rotation": [0.0, 0.0, 0.0]
+    },
+    "BSMT_Sign_Exit_302" :{
+      "tag": "move",
+      "state": false,
+      "translation": [0.0,0.0,0.0],
       "rotation": [0.0, 0.0, 0.0]
     }
   }

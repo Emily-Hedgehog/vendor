@@ -9,7 +9,7 @@ void main()
     // 读取屏幕正中心的像素
     vec3 centerColor = texelFetch(
         screenTexture,
-        ivec2(400, 300),
+        ivec2(1000, 600),
         0
     ).rgb;
 
