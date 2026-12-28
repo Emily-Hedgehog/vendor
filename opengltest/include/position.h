@@ -95,6 +95,7 @@ class Mesh
     public:
 
     unsigned int VAO = 0;
+    unsigned int light_depth_VAO = 0;
     unsigned int outlineVAO = 0;
     BoundingBox aabb;
     void drawMesh(Shader& shader,const Material& material)const
@@ -198,6 +199,14 @@ class Mesh
         glBindVertexArray(0);
     }
 
+    void draw_light_mesh(const Shader& shader)const
+    {
+        shader.use();
+        glBindVertexArray(light_depth_VAO);
+        glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, 0);
+        glBindVertexArray(0);
+    }
+
     Mesh(Mesh&) = delete;
     Mesh()=default;
     Mesh(Mesh&& other) noexcept
@@ -208,12 +217,14 @@ class Mesh
           VAO(other.VAO),
           EBO(other.EBO),
           aabb(other.aabb),
+          light_depth_VAO(other.light_depth_VAO),
           outlineVAO(other.outlineVAO)
     {
         other.VBO = 0;
         other.VAO = 0;
         other.EBO = 0;
         other.outlineVAO = 0;
+        other.light_depth_VAO = 0;
     }
 
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, unsigned int materialIndex, const BoundingBox& aabb)
@@ -271,10 +282,20 @@ class Mesh
 
         glBindVertexArray(0);
         
+        //边框绘制
         glGenVertexArrays(1,&outlineVAO);
         glBindVertexArray(outlineVAO);
         glBindBuffer(GL_ARRAY_BUFFER,VBO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+        glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,position));
+        glEnableVertexAttribArray(0);
+        glBindVertexArray(0);
+
+        //深度采样
+        glGenVertexArrays(1,&light_depth_VAO);
+        glBindVertexArray(light_depth_VAO);
+        glBindBuffer(GL_ARRAY_BUFFER,VBO);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,EBO);
         glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,position));
         glEnableVertexAttribArray(0);
         glBindVertexArray(0);

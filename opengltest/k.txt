@@ -54,3 +54,25 @@
             GL_COLOR_BUFFER_BIT,
             GL_NEAREST
         );
+
+        
+ -- --------------------------------------------------- --
+ERROR::SHADER::FILE_NOT_SUCCESSFULLY_READ: ios_base::failbit set: iostream stream error
+ERROR::PROGRAM_LINKING_ERROR of type: PROGRAM
+ERROR: Linking vertex stage: Missing entry point: Each stage requires one entry point
+ERROR: Linking geometry stage: Missing entry point: Each stage requires one entry point
+ERROR: Linking fragment stage: Missing entry point: Each stage requires one entry point
+
+ -- --------------------------------------------------- --
+ERROR::SHADER::FILE_NOT_SUCCESSFULLY_READ: ios_base::failbit set: iostream stream error
+ERROR::PROGRAM_LINKING_ERROR of type: PROGRAM
+ERROR: Linking vertex stage: Missing entry point: Each stage requires one entry point
+ERROR: Linking fragment stage: Missing entry point: Each stage requires one entry point
+
+ -- --------------------------------------------------- --
+ERROR::SHADER::FILE_NOT_SUCCESSFULLY_READ: ios_base::failbit set: iostream stream error
+ERROR::PROGRAM_LINKING_ERROR of type: PROGRAM
+ERROR: Linking vertex stage: Missing entry point: Each stage requires one entry point
+ERROR: Linking fragment stage: Missing entry point: Each stage requires one entry point
+
+ -- --------------------------------------------------- --

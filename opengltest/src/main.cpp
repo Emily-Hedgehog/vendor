@@ -59,7 +59,7 @@ public:
             if (target)
             {
                 if (*target == "ARCH_SwitchesSockets_65")
-                    engine.toggleLight(*target);
+                    engine.change_light();
                 else
                     engine.get_obj(10.0f);
             }
@@ -93,6 +93,85 @@ public:
         if (engine.getKeyPressed(GLFW_KEY_TAB))
         {
             engine.changeStateofSubWindow("Ghost", true);
+        }
+
+        if (engine.getKeyPressedThisMoment(GLFW_KEY_Z))
+        {
+            engine.change_light();
+        }
+
+        switch(engine.getCamPos())
+        {
+            case(ROOMTAG::CORRIDOR):
+            {
+                engine.text("CORRIDOR", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BATHROOM):
+            {
+                engine.text("BATHROOM", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BEDROOM):
+            {
+                engine.text("BEDROOM", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::KITCHEN):
+            {
+                engine.text("KITCHEN", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::LIVINGROOM):
+            {
+                engine.text("LIVINGROOM", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::OUTDOOR):
+            {
+                engine.text("OUTDOOR", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::UNILITYROOM):
+            {
+                engine.text("UNILITYROOM", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::HALL):
+            {
+                engine.text("HALL", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BSMT_MAINHALL):
+            {
+                engine.text("BSMT_MAINHALL", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BSMT_CORRIDOR):
+            {
+                engine.text("BSMT_CORRIDOR", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BSMT_STORAGE):
+            {
+                engine.text("BSMT_STORAGE", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BSMT_WORKSHOP):
+            {
+                engine.text("BSMT_WORKSHOP", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::BSMT_ELEC):
+            {
+                engine.text("BSMT_ELEC", 300.0f, 300.0f, 1.2f);
+                break;
+            }
+            case(ROOMTAG::OUTOFMAP):
+            {
+                engine.text("OUTOFMAP", 300.0f, 300.0f, 1.2f);
+                break;  
+            }
         }
     }
 

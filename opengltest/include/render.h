@@ -1,6 +1,7 @@
 #pragma once
 #include <optional>
 #include<position.h>
+#include<light.h>
 struct DrawItem
 {
     const Mesh* pmesh;
@@ -70,8 +71,34 @@ public:
 
     }
 
-    void draw(Shader& shader,Shader& outlineShader,const Node** currentChoosen)
+    void draw(Shader& shader,Shader& outlineShader,lights& lightsCollection,const Node** currentChoosen,bool is_update)
     {
+
+        ////////////////////////////////////
+        if (is_update)//当发生场景更新时，执行深度测试绘制
+        {
+            glGetIntegerv(GL_FRAMEBUFFER_BINDING, &lightsCollection.sceneFBO);
+            for (auto& m : lightsCollection.controller)
+            {
+                auto& config = m.second.first;
+                lightsCollection.active(config);
+                for (const auto item : this->blendItems)
+                {
+                    lightsCollection.lightDepthShader->use();
+                    lightsCollection.lightDepthShader->setMat4("model", item.modelMatrix);
+                    item.pmesh->draw_light_mesh(*lightsCollection.lightDepthShader);
+                }
+                
+                for (const auto item : this->opaqueItems)
+                {
+                    lightsCollection.lightDepthShader->use();
+                    lightsCollection.lightDepthShader->setMat4("model", item.modelMatrix);
+                    item.pmesh->draw_light_mesh(*lightsCollection.lightDepthShader);
+                }
+            }
+            lightsCollection.inactive();
+        }
+        //////////////////////////////////////
         this->getBuffer();
         if (buffer == nullptr && raybuffer != nullptr)
         {
@@ -125,7 +152,7 @@ public:
                 
 
             shader.setMat4("model", item.modelMatrix);
-
+            
             if (item.pmaterial->doubleSided)
             {
                 glDisable(GL_CULL_FACE);
@@ -137,6 +164,7 @@ public:
             }
 
             item.pmesh->drawMesh(shader, *item.pmaterial);
+
         }
 
         // BLEND

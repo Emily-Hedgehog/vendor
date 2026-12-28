@@ -21,6 +21,10 @@
 #include<vector>
 #include<unordered_map>
 #include<ghost.h>
+#include <filesystem>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #define CAMERA_P
 
 // settings
@@ -69,6 +73,16 @@ class gameEngine
         return Keyreleasedthismoment[key];
     }
 
+    void setMoveSpeed(float v)//use m/s
+    {
+        if (v > 10.0f || v < 0.001f)
+        {
+            std::cout<<"Invalid move speed"<<std::endl;
+            return;
+        }
+        loader->phymachine.player->moveSpeed = v;    
+    }
+
     float getRunTime()//get real time(s)
     {
         return currentFrame;
@@ -86,6 +100,7 @@ class gameEngine
         return std::optional<std::string>(loader->rayChoosenName);
     }
 
+    
     std::optional<std::string> getFocusedObject()
     {
         return FocusedObj();
@@ -165,17 +180,7 @@ class gameEngine
 
     void change_light()
     {
-        if (!loader->lightCollection.sorter.empty())
-            loader->lightCollection.change_mode(playercam->Position);
-    }
-
-    bool toggleLight(const std::string& lightName)
-    {
-        auto found = loader->lightCollection.controller.find(lightName);
-        if (found == loader->lightCollection.controller.end())
-            return false;
-        found->second.second = !found->second.second;
-        return true;
+        loader->lightCollection.change_mode(*playercam);
     }
 
     bool get_obj(float distance)
@@ -230,6 +235,12 @@ class gameEngine
     {
         cameraTaken = true;
     }
+
+    ROOMTAG getCamPos()const
+    {
+        return playercam->room;
+    }
+
     private:
     std::bitset<512> Keypressed;
     std::bitset<512> Keypressedthismoment;//在此帧第一次被按下
@@ -334,6 +345,8 @@ class gameEngine
     std::unique_ptr<Shader> crossShader;
     std::unique_ptr<Shader> outlineShader;
     std::unique_ptr<Shader> ghostShader;
+    
+
     //Loader
     std::unique_ptr<Loader> loader = nullptr;
     
@@ -350,11 +363,36 @@ class gameEngine
     //Scene Saver
     unsigned Scenephoto;
     bool cameraTaken = false;
+    
+    //Lighting controller
+    bool updateDep = true;
+    std::filesystem::path originalWorkingDirectory;
+
+    void useExecutableAssetDirectory()
+    {
+        originalWorkingDirectory = std::filesystem::current_path();
+#ifdef _WIN32
+        char executablePath[MAX_PATH]{};
+        const DWORD length = GetModuleFileNameA(
+            nullptr,
+            executablePath,
+            static_cast<DWORD>(sizeof(executablePath))
+        );
+        if (length == 0 || length >= sizeof(executablePath))
+            throw std::runtime_error("Could not determine executable directory");
+
+        std::filesystem::current_path(
+            std::filesystem::path(executablePath).parent_path()
+        );
+#endif
+    }
 
     ~gameEngine()
     {
         loader.reset();
         glDeleteVertexArrays(1, &emptyVAO);
+        std::error_code error;
+        std::filesystem::current_path(originalWorkingDirectory, error);
         if (instance == this)
             instance = nullptr;
         // glfw: terminate, clearing all previously allocated GLFW resources.
@@ -364,6 +402,7 @@ class gameEngine
 
     void staticShaderConfig()
     {
+        std::cout<<glGetString(GL_RENDERER)<<std::endl;
         skyshader->use();
         skyshader->setInt("skybox", 0);
 
@@ -371,8 +410,8 @@ class gameEngine
         shader->setFloat("spotLight.constant", 1.0f);
         shader->setFloat("spotLight.linear", 0.09f);
         shader->setFloat("spotLight.quadratic", 0.032f);
-        shader->setFloat("amblightIntensity", 0.3f);
-        shader->setVec3("lightIntensity", 0.1f,0.1f,0.1f);
+        shader->setFloat("amblightIntensity", 0.003f);
+        shader->setVec3("lightIntensity", 1.5f,1.5f,1.5f);
         shader->setFloat(
             "spotLight.cutOff",
             glm::cos(glm::radians(10.0f))
@@ -392,6 +431,7 @@ class gameEngine
 
     gameEngine(unsigned int scr_width = SCR_WIDTH, unsigned int scr_height = SCR_HEIGHT)
     {
+        useExecutableAssetDirectory();
         instance = this;
         pframebuffer_size_callback = framebuffer_size_callback_static;
         pmouse_callback = mouse_callback_static;
@@ -470,6 +510,7 @@ class gameEngine
             "glsl/ghost.fs"
         );
 
+
         initSceneFBO();
 
         //天空盒和文字渲染初始化
@@ -514,7 +555,8 @@ class gameEngine
             *shader,
             initialNodeModelMatrixMap
         );
-        
+        loader->lightCollection.init();
+
         ghost = std::make_unique<Ghost>();
         game.onStart(*this);
         loader->bindPhotoTexture("Ghost", Scenephoto);
@@ -535,7 +577,7 @@ class gameEngine
             // ------
             glBindFramebuffer(GL_FRAMEBUFFER, sceneFBO);
 
-            glViewport(0, 0, 2000, 1200);
+            glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
 
             glEnable(GL_DEPTH_TEST);
 
@@ -636,10 +678,11 @@ class gameEngine
             
 
             loader->getGlobalMatrix(loader->rootnode);
-            loader->draw(*shader,*outlineShader,*playercam);
+            loader->draw(*shader,*outlineShader,*playercam,updateDep);
             ghost->updatePos(*playercam, ghostDistance - currentFrame * ghost->ghostspeed);
             
             game.onUpdate(*this);
+            playercam->updateCameraPosition();
 
             if (cameraTaken)
             {
@@ -698,11 +741,6 @@ class gameEngine
 
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, sceneColorTexture);
-
-            glUniform1i(
-                glGetUniformLocation(crossShader->ID, "screenTexture"),
-                0
-            );
 
             glBindVertexArray(emptyVAO);
             

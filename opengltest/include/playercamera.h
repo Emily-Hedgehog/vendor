@@ -3,12 +3,13 @@
 #include <glad/gl.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-
+#include<engine.h>
 
 
 // An abstract camera class that processes input and calculates the corresponding Euler Angles, Vectors and Matrices for use in OpenGL
 class playerCamera
 {
+
 public:
     // camera Attributes
     glm::vec3 Position;
@@ -107,8 +108,75 @@ public:
             Zoom = 45.0f;
     }
 
-private:
+    void updateCameraPosition()
+    {
+        if (inCloseRange(Position.y, 3.7f, -1.0f))
+        {
+            if (inCloseRange(Position.x, 0.216f, 13.670f) && inCloseRange(Position.z, -7.670f, -6.330f))
+            {
+                room = ROOMTAG::CORRIDOR;
+            }
+            else if (inCloseRange(Position.z, -6.330f, -0.330f))
+            {
+                if (inCloseRange(Position.x, 0.216f, 8.674f))
+                {
+                    room = ROOMTAG::LIVINGROOM;
+                }
+                else if (inCloseRange(Position.x, 8.674f, 13.670f))
+                {
+                    room = ROOMTAG::KITCHEN;
+                }
+                else room = ROOMTAG::HALL;
+            }
+            else
+            {
+                if (inCloseRange(Position.x, 0.216f, 8.3301f))
+                {
+                    room = ROOMTAG::BEDROOM;
+                }
+                else if (inCloseRange(Position.x, 8.3301f, 11.671f))
+                {
+                    room = ROOMTAG::BATHROOM;
+                }
+                else if (inCloseRange(Position.x, 11.671f, 13.670f))
+                {
+                    room = ROOMTAG::UNILITYROOM;
+                }
+                else  room = ROOMTAG::HALL;
+            }
+        }
+        else if (inCloseRange(Position.y, -3.0f, -1.0f))
+        {
+            if (inCloseRange(Position.z, -7.37f, -0.27f))
+            {
+                room = ROOMTAG::BSMT_MAINHALL;
+            }
+            else if (inCloseRange(Position.z, -8.5f, -7.37f))
+            {
+                room = ROOMTAG::BSMT_CORRIDOR;
+            }
+            else if (inCloseRange(Position.z, -8.5f, -13.73f))
+            {
+                if (inCloseRange(Position.x, 0.27f, 8.87f))
+                {
+                    room = ROOMTAG::BSMT_STORAGE;
+                }
+                else if (inCloseRange(Position.x, 8.87f, 14.37f))
+                {
+                    room = ROOMTAG::BSMT_WORKSHOP;
+                }
+                else room = ROOMTAG::BSMT_ELEC;
+            }
+            
+        }
+        else room = ROOMTAG::OUTOFMAP;
+        
+    }
+
     // calculates the front vector from the Camera's (updated) Euler Angles
+    ROOMTAG room = ROOMTAG::OUTDOOR;
+    
+    private:
     void updateCameraVectors()
     {
         // calculate the new Front vector
@@ -121,5 +189,7 @@ private:
         Right = glm::normalize(glm::cross(Front, WorldUp));  // normalize the vectors, because their length gets closer to 0 the more you look up or down which results in slower movement.
         Up    = glm::normalize(glm::cross(Right, Front));
     }
+
+
 };
 
