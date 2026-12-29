@@ -1,0 +1,24 @@
+# 构建产物
+build/
+cmake-build-*/
+out/
+bin/
+lib/
+
+# 编译产物
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+
+# CMake / IDE
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+*.user
+.vs/
+.idea/
+.vscode/
