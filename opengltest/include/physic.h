@@ -413,7 +413,7 @@ class physicMachine
             }
     }
 
-    void removebody(JPH::BodyID& id)
+    void removebody(const JPH::BodyID& id)
     {
         system.GetBodyInterface().RemoveBody(id);
         system.GetBodyInterface().DestroyBody(id);
@@ -450,15 +450,21 @@ class physicMachine
     void update(float deltaTime)
     {
         //更新场景
+        std::vector<JPH::BodyID> wait_for_delete;
+
         for (auto&[bodyId, setting] : DynamicMap)
         {
-            auto[name,matrix] = setting;
+            auto&[name,matrix] = setting;
             glm::quat Gqua;
             glm::vec3 scale;
             glm::vec3 position,skew;
             glm::vec4 pers;
 
-            if (*matrix == glm::mat4{0.0f})continue;
+            if (*matrix == glm::mat4{0.0f})
+            {
+                wait_for_delete.emplace_back(bodyId);
+                continue;
+            }
             if (glm::decompose(*matrix,scale,Gqua,position,skew,pers))
             {
                 auto Jqua = JPH::Quat(Gqua.x,Gqua.y,Gqua.z,Gqua.w);
@@ -473,6 +479,12 @@ class physicMachine
             {
                 std::cout<<name<<"DECOMPOSE FALSE!!!"<<std::endl;
             }
+        }
+
+        for (const auto& id : wait_for_delete)
+        {
+            DynamicMap.erase(DynamicMap.find(id));
+            removebody(id);
         }
 
         //更新碰撞体位置
