@@ -9,6 +9,7 @@ namespace haunt {
 // the controller itself has no OpenGL, Jolt or input dependencies.
 class Session {
     friend class Playtest;
+    friend struct GuidanceReader;
     gameEngine& engine;
     Portrait portrait;
     std::map<std::string,double> openingUntil;
@@ -16,6 +17,7 @@ class Session {
     JPH::RVec3 checkpoint=JPH::RVec3::sZero(), frozen=JPH::RVec3::sZero();
     bool paused=false, oldPhoto=false, basement=false, showStatus=true;
     bool powerFound=false, sacrifice=false;
+    bool legacyHud=true;
     int stage=0;
     Controller ai{std::random_device{}()};
 
@@ -61,6 +63,7 @@ public:
     }
 private:
     void hud() {
+        if (!legacyHud) return;
         std::string notice;
         if (ai.state==State::Dead) {
             if (ai.outcome==Outcome::Ending) notice="The lights fade. You stayed behind.  [END]";

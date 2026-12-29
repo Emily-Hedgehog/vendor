@@ -30,6 +30,22 @@ add_subdirectory(gameplay)
 target_include_directories(opengltest PRIVATE "${CMAKE_SOURCE_DIR}")
 target_link_libraries(opengltest PRIVATE spirit_monologue)
 set(OPENAL_ROOT "${CMAKE_SOURCE_DIR}/third_party/openal")
+add_library(direction STATIC direction/src/direction_system.cpp direction/src/mission.cpp)
+target_include_directories(direction PUBLIC direction/include)
+add_executable(direction_tests tests/direction_tests.cpp)
+target_link_libraries(direction_tests PRIVATE direction)
+if(MSVC)
+    target_compile_options(direction PRIVATE /utf-8)
+    target_compile_options(direction_tests PRIVATE /utf-8)
+endif()
+add_test(NAME direction_behavior COMMAND direction_tests)
+add_executable(guidance_overlay_tests tests/guidance_overlay_tests.cpp)
+target_include_directories(guidance_overlay_tests PRIVATE opengltest/src)
+target_link_libraries(guidance_overlay_tests PRIVATE direction)
+if(MSVC)
+    target_compile_options(guidance_overlay_tests PRIVATE /utf-8)
+endif()
+add_test(NAME guidance_overlay COMMAND guidance_overlay_tests)
 target_sources(opengltest PRIVATE
     opengltest/src/gameEngine.cpp
     opengltest/src/game_audio.cpp
@@ -43,6 +59,7 @@ target_include_directories(opengltest PRIVATE
     "${CMAKE_SOURCE_DIR}/basement/include"
 )
 target_link_libraries(opengltest PRIVATE
+    direction imgui
     freetype
     "${OPENAL_ROOT}/lib/Win64/OpenAL32.lib"
 )
@@ -63,5 +80,5 @@ add_test(NAME haunt_behavior COMMAND haunt_tests)
 add_test(NAME haunt_playtest COMMAND opengltest --haunt-playtest)
 set_tests_properties(haunt_playtest PROPERTIES TIMEOUT 120
     PASS_REGULAR_EXPRESSION "PASS: three chapters" FAIL_REGULAR_EXPRESSION "ERROR::")
-add_dependencies(vendor_apps haunt_tests monologue_test)
+add_dependencies(vendor_apps haunt_tests monologue_test direction_tests guidance_overlay_tests)
 

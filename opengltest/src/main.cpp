@@ -5,6 +5,8 @@
 #include "../../tests/haunt_playtest.h"
 #include "game_audio.h"
 #include "gameplay/engine_adapter.h"
+#include "direction_hud.h"
+#include "mission_scene.h"
 #include "exploration/exploration_system.h"
 #include "basement/anomaly_system.h"
 #include <algorithm>
@@ -12,6 +14,25 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+
+namespace haunt {
+struct GuidanceReader {
+    static void useGameHud(Session& session) { session.legacyHud = false; }
+
+    static direction::Encounter read(const Session& session)
+    {
+        return EncounterDisplay::classify(session.ai,session.paused);
+    }
+
+    static Overlay compose(const Session& session, EncounterDisplay& display)
+    {
+        const auto pos = session.engine.getPos();
+        const bool choice = session.powerFound && session.oldPhoto && session.stage == 3 &&
+                            room({pos.x,pos.z},3) == Power;
+        return display.update(session.ai,session.paused,session.showStatus,choice,session.sacrifice);
+    }
+};
+}
 
 class ExampleGame : public gameConfig
 {
@@ -52,40 +73,48 @@ public:
 
     void onUpdate(gameEngine& engine) override
     {
+        const auto focusedBefore = engine.getFocusedObject();
+        const auto& doors = engine.loader->doorMap;
+        const bool wasDoorOpen = focusedBefore && doors.count(*focusedBefore) && doors.at(*focusedBefore);
+        const bool suspended = haunt::GuidanceReader::read(*session) == direction::Encounter::Suspended;
         if (test) test->run();
-        else
-        {
-            const auto focusedBefore = engine.getFocusedObject();
-            bool wasDoorOpenBefore = false;
-            if (focusedBefore)
-            {
-                auto found = engine.loader->doorMap.find(*focusedBefore);
-                if (found != engine.loader->doorMap.end())
-                    wasDoorOpenBefore = found->second;
+        else session->update();
+        if (audio) audio->update(engine.playercam->Position, engine.playercam->Yaw);
+
+        overlay = haunt::GuidanceReader::compose(*session, encounterDisplay);
+        restoring = suspended && !overlay.suspended();
+        if (!suspended && overlay.death) {
+            // Preserve inventory and completed lessons, discard transient UI
+            // from the old position before returning to the checkpoint.
+            mission = {};
+            guidance.notify({});
+            notice.clear();
+        }
+        if (!test && !overlay.suspended() && !restoring) {
+            frameGameplay(engine, focusedBefore, wasDoorOpen);
+            if (engine.getKeyPressedThisMoment(GLFW_KEY_F2)) debugHud = !debugHud;
+        }
+        // The engine copies this framebuffer into the photo after onUpdate.
+        if (!engine.cameraTaken) {
+            if (debugHud && !overlay.exclusive()) {
+                drawDebug(engine);
+                drawExplorationHud(engine);
+                drawBasementDebug(engine);
             }
-            session->update();
-            if (audio)
-                audio->update(engine.playercam->Position, engine.playercam->Yaw);
-            frameGameplay(engine, focusedBefore, wasDoorOpenBefore);
             if (narrator)
                 narrator->update(engine, session->chapterNumber(), session->blocksMonologue());
+            drawGuidance(engine, overlay.encounter);
         }
 
-        engine.text(
-            "X: " + std::to_string(engine.getPos().x)
-                + " Y: " + std::to_string(engine.getPos().y)
-                + " Z: " + std::to_string(engine.getPos().z),
-            60.0f,
-            1150.0f,
-            0.5f
-        );
-
-        auto target = engine.getFocusedObject();
-        if (target)
-            engine.text(*target, 60.0f, 60.0f, 0.5f);
-
         if (smoke) {
+            if (frames == 0) {
+                // Aim the hidden test camera at the entrance for the next ray query.
+                engine.playercam->Yaw = 0;
+                engine.playercam->Pitch = -10;
+                engine.playercam->ProcessMouseMovement(0, 0);
+            }
             if (++frames == 2) {
+                if (exploration) locations.verify(engine, *exploration);
                 // Verify that the shipped scene supports the corridor encounter.
                 haunt::Controller probe(1);
                 haunt::Frame input{{2,-7},1};
@@ -109,8 +138,21 @@ public:
                     !session->toggleDoor("ARCH_Door_Bedroom_35"))
                     std::cerr<<"ERROR::Haunt animated door guard failed\n";
             }
-            if (frames>=3) glfwSetWindowShouldClose(engine.window,true);
+            if (frames>=3) {
+                verifyMission(engine);
+                glfwSetWindowShouldClose(engine.window,true);
+            }
         }
+
+    }
+
+    void drawDebug(gameEngine& engine)
+    {
+        const auto pos = engine.getPos();
+        engine.text("X: " + std::to_string(pos.x) + " Y: " + std::to_string(pos.y) +
+                    " Z: " + std::to_string(pos.z), 60, 1150, 0.5f);
+        if (auto target = engine.getFocusedObject())
+            engine.text(*target, 60, 60, 0.5f);
 
         switch(engine.getCamPos())
         {
@@ -185,12 +227,20 @@ public:
                 break;  
             }
         }
-        drawExplorationHud(engine);
     }
 
     void onStart(gameEngine& engine)override
     {
         session.emplace(engine);
+        locations.load(engine);
+        initialForward = engine.getCameraForward();
+        try {
+            hud = std::make_unique<DirectionHud>();
+            haunt::GuidanceReader::useGameHud(*session);
+        } catch (const std::exception& e) {
+            std::cerr << "ERROR::" << e.what() << std::endl;
+            debugHud = true;
+        }
         if (replay) test.emplace(*session);
         engine.loadPhotoTexture("", "skybox/front.png");
         try
@@ -215,13 +265,9 @@ public:
     }
     static const std::string* mappedItem(const std::string& node)
     {
-        static const std::unordered_map<std::string, std::string> mapping = {
-            {"PROP_Corridor_Photo_3_147", "photo_childhood"},
-            {"PROP_Living_Books_Floor_157", "book_picture_book"},
-            {"PROP_Corridor_Papers_148", "paper_drawing"},
-        };
-        const auto found = mapping.find(node);
-        return found == mapping.end() ? nullptr : &found->second;
+        for (const auto& prop : mission_scene::props)
+            if (prop.node == node) return &prop.id;
+        return nullptr;
     }
 
     // New upstream Loader no longer exposes the old focus hit point. Project the
@@ -251,17 +297,6 @@ public:
                room == ROOMTAG::BSMT_ELEC;
     }
 
-    static const char* actionLabel(exploration::ItemCategory category)
-    {
-        switch (category)
-        {
-        case exploration::ItemCategory::Photo: return "photo";
-        case exploration::ItemCategory::Book: return "book";
-        case exploration::ItemCategory::Paper: return "paper";
-        default: return "memory_clue";
-        }
-    }
-
     void drainEvents()
     {
         if (exploration)
@@ -272,13 +307,14 @@ public:
                 {
                     const auto* item = exploration->catalog().find(event.itemId);
                     notice = "Collected " + event.itemId;
-                    if (item && !item->audioCue.empty())
-                        notice += "  | clue audioCue: " + item->audioCue;
+                    if (item) guidance.notify("已拾取「" + item->name + "」");
                 }
                 else if (event.type == exploration::ExplorationEventType::ItemViewed)
                     notice = "Viewing " + event.itemId;
-                else if (event.type == exploration::ExplorationEventType::BasementUnlocked)
+                else if (event.type == exploration::ExplorationEventType::BasementUnlocked) {
                     notice = "Growth target reached! The basement is now unlocked.";
+                    guidance.notify("地下室已解锁");
+                }
             }
         }
         if (basement)
@@ -289,10 +325,13 @@ public:
                     notice = "Anomaly awakened: " + event.anomalyId;
                 else if (event.type == basement::BasementEventType::AnomalyResolved)
                     notice = "Anomaly resolved: " + event.anomalyId + " -> clue stored";
-                else if (event.type == basement::BasementEventType::TaskCompleted)
+                else if (event.type == basement::BasementEventType::TaskCompleted) {
                     notice = "Basement task complete! Press T again to escape.";
-                else if (event.type == basement::BasementEventType::Escaped)
+                    guidance.notify("异常已全部处理，按 T 逃离地下室");
+                } else if (event.type == basement::BasementEventType::Escaped) {
                     notice = "Escaped the basement: game test complete. Chapter 3 awaits.";
+                    guidance.notify("已逃离地下室");
+                }
             }
         }
     }
@@ -340,15 +379,9 @@ public:
             drainEvents();
         }
         // Hide physical mapped props that were collected through the fallback key.
-        static const char* mappedNodes[] = {
-            "PROP_Corridor_Photo_3_147", "PROP_Living_Books_Floor_157", "PROP_Corridor_Papers_148"
-        };
-        for (const char* node : mappedNodes)
-        {
-            if (const std::string* id = mappedItem(node))
-                if (exploration->inventory().contains(*id))
-                    engine.loader->setShowState(node, true);
-        }
+        for (const auto& prop : mission_scene::props)
+            if (exploration->inventory().contains(prop.id))
+                engine.loader->setShowState(prop.node, true);
         notice = "Filed remaining growth materials (prototype helper).";
         drainEvents();
     }
@@ -357,14 +390,14 @@ public:
     {
         if (!exploration || exploration->inventory().entries().empty())
         {
-            notice = "Backpack is empty.";
+            guidance.notify("背包里还没有物品");
             return;
         }
         const auto& entries = exploration->inventory().entries();
         viewIndex = (viewIndex + 1) % int(entries.size());
         const auto result = exploration->openItem(entries[viewIndex].itemId);
         if (result.succeeded() && result.view)
-            notice = "Viewed: " + result.view->name + " [" + actionLabel(result.view->category) + "]";
+            guidance.notify("正在查看「" + result.view->name + "」  ·  按 B 切换物品");
         drainEvents();
     }
 
@@ -385,6 +418,56 @@ public:
                 return &step;
         }
         return nullptr;
+    }
+
+    struct ActiveStep {
+        const basement::AnomalyDefinition* def = nullptr;
+        const basement::PuzzleStepDefinition* step = nullptr;
+    };
+
+    ActiveStep activeStep() const
+    {
+        for (const auto& def : basement->config().anomalies) {
+            auto* state = basement->state(def.id);
+            if (state && state->status == basement::AnomalyStatus::Active)
+                if (auto* step = nextReadyStep(def, *state)) return {&def, step};
+        }
+        return {};
+    }
+
+    // Last hidden frame only. Exercise the real catalogs without using the
+    // prototype J shortcut or persisting anything to a player's session.
+    void verifyMission(gameEngine& engine)
+    {
+        if (!exploration || !basement) {
+            std::cerr << "ERROR::Mission configuration unavailable\n";
+            return;
+        }
+        glm::vec3 eye{1,1.3f,-7};
+        for (size_t i = 0; i < std::size(mission_scene::props); ++i) {
+            const auto progress = exploration->progress();
+            if (progress.basementUnlocked) break;
+            direction::MissionState state;
+            const auto* prop = locations.select(state, *exploration, progress, eye);
+            if (!prop) break;
+            collectFocused(engine, prop->node, prop->id);
+            const auto& p = state.item->point;
+            eye = {p.x,1.3f,p.z};
+        }
+        if (!exploration->progress().basementUnlocked) {
+            std::cerr << "ERROR::Guided collection failed to unlock basement\n";
+            return;
+        }
+        basement->enterBasement();
+        while (!basement->taskComplete()) {
+            const auto [def, step] = activeStep();
+            if (!step || !basement->perform({def->id, step->action, step->key, step->value}).progressed()) {
+                std::cerr << "ERROR::Basement objective stalled\n";
+                return;
+            }
+        }
+        if (!basement->attemptEscape(true).succeeded())
+            std::cerr << "ERROR::Basement escape unavailable\n";
     }
 
     void updateBasement(gameEngine& engine)
@@ -414,30 +497,23 @@ public:
             }
             else
             {
-                for (const auto& def : basement->config().anomalies)
-                {
-                    const auto* state = basement->state(def.id);
-                    if (!state || state->status != basement::AnomalyStatus::Active)
-                        continue;
-                    const auto* step = nextReadyStep(def, *state);
-                    if (!step)
-                        continue;
-                    const basement::ActionResult result = basement->perform(
-                        {def.id, step->action, step->key, step->value});
-                    if (result.status == basement::ActionStatus::StepCompleted)
-                        notice = "Action done: " + def.id + " / " + result.stepId;
-                    else if (result.resolved())
-                        notice = "Anomaly resolved: " + def.id;
-                    else
-                        notice = "Action rejected: see console.";
+                const auto [def, step] = activeStep();
+                if (step) {
+                    const auto result = basement->perform({def->id, step->action, step->key, step->value});
+                    notice = "Basement: " + def->id + " / " + result.stepId;
+                    guidance.notify(result.message);
                     drainEvents();
-                    break;
                 }
             }
         }
 
-        // Right-side ASCII mission panel.
-        engine.text("BASEMENT ANOMALIES  " + std::to_string(basement->resolvedCount()) + "/11 resolved",
+    }
+
+    void drawBasementDebug(gameEngine& engine)
+    {
+        if (!basement || !basement->entered() || basement->escaped()) return;
+        engine.text("BASEMENT ANOMALIES  " + std::to_string(basement->resolvedCount()) + "/" +
+                    std::to_string(basement->config().anomalies.size()) + " resolved",
                     1180.0f, 1085.0f, 0.42f, glm::vec3(0.98f, 0.80f, 0.45f));
         float y = 1058.0f;
         for (const auto& def : basement->config().anomalies)
@@ -517,6 +593,116 @@ public:
         updateBasement(engine);
     }
 
+    void drawGuidance(gameEngine& engine, direction::Encounter encounter)
+    {
+        if (!hud) return;
+        const float dt = restoring ? 0.f : engine.getDeltaTime();
+        direction::Context c;
+        c.encounter = encounter;
+        c.toggleTutorial = !restoring && engine.getKeyPressedThisMoment(GLFW_KEY_F1);
+        if (overlay.exclusive()) {
+            hud->drawFrame(guidance.update(c,dt),{},overlay,dt,SCR_WIDTH,SCR_HEIGHT);
+            return;
+        }
+        // Roughly three degrees keeps tiny mouse movements from skipping the lesson.
+        c.looked = glm::dot(initialForward, engine.getCameraForward()) < 0.9986f;
+        const auto pos = engine.getPos();
+        c.inside = pos.x > 0 && pos.y > 0; // Same entrance plane as haunt::Session.
+        c.flashlight = engine.flashlightEnabled();
+        const auto& doors = engine.loader->doorMap;
+        const auto entrance = doors.find("ARCH_Door_Entrance_32");
+        c.entranceOpen = entrance != doors.end() && entrance->second;
+        if (exploration) {
+            const auto& entries = exploration->inventory().entries();
+            c.collected = !entries.empty();
+            c.viewed = std::any_of(entries.begin(), entries.end(),
+                                  [](const auto& entry) { return entry.viewed; });
+        }
+        if (auto target = engine.getFocusedObject()) {
+            if (auto door = doors.find(*target); door != doors.end()) {
+                c.focus = direction::Focus::Door;
+                c.doorOpen = door->second;
+                if (exploration && isBasementDoor(*target)) {
+                    const auto p = exploration->progress();
+                    if (!p.basementUnlocked) {
+                        c.focus = direction::Focus::Locked;
+                        c.remaining = p.growthStillNeeded;
+                    }
+                }
+            } else if (const auto* id = mappedItem(*target); id && exploration) {
+                exploration::InteractionCandidate candidate;
+                candidate.interactableId = *target;
+                candidate.itemId = *id;
+                const auto hint = exploration->queryHint(candidate);
+                c.focus = direction::Focus::Item;
+                c.canPickup = hint.interactable;
+                c.itemHint = hint.text;
+            } else if (*target == "ARCH_SwitchesSockets_65") {
+                c.focus = direction::Focus::Switch;
+            }
+        } else {
+            // Session resolves static switches only when Q is pressed.
+            auto& physics = engine.loader->phymachine;
+            JPH::RayCastResult hit;
+            auto forward = engine.getCameraForward();
+            if (physics.ray_cast(pos, forward, 10.f, hit)) {
+                const auto it = physics.StaticMap.find(hit.mBodyID);
+                if (it != physics.StaticMap.end() && it->second == "ARCH_SwitchesSockets_65")
+                    c.focus = direction::Focus::Switch;
+            }
+        }
+        direction::MissionState state;
+        insideHouse |= c.inside;
+        state.inside = insideHouse;
+        state.open = c.entranceOpen;
+        if (exploration) {
+            const auto p = exploration->progress();
+            state.collected = int(p.growthCollected);
+            state.minimum = int(p.minimumGrowthForBasement);
+            state.clues = int(p.clueCollected);
+            state.unlocked = p.basementUnlocked;
+            if (!state.unlocked) locations.select(state, *exploration, p, pos);
+        }
+        if (basement && basement->entered()) {
+            state.entered = true;
+            state.inBasement = isBasementRoom(engine.getCamPos());
+            state.complete = basement->taskComplete();
+            state.escaped = basement->escaped();
+            for (const auto& id : basement->config().taskRequiredAnomalies) {
+                ++state.required;
+                const auto* anomaly = basement->state(id);
+                if (anomaly && anomaly->status == basement::AnomalyStatus::Resolved) ++state.resolved;
+            }
+            if (state.complete) {
+                if (!state.escaped && state.inBasement) c.action = "[T] 逃离地下室";
+            } else {
+                const auto [def, step] = activeStep();
+                if (step) {
+                    state.step = def->id + "/" + step->id;
+                    state.detail = step->hint;
+                    state.anomaly = def->name;
+                    c.action = "[T] 处理异常 · " + def->name;
+                }
+            }
+        }
+        auto hints = guidance.update(c, dt);
+        if (overlay.encounter == direction::Encounter::None &&
+            (!overlay.status.empty() || !overlay.subtitle.empty())) hints.tutorial.clear();
+        if (debugHud) hints.interaction.clear();
+        if (smoke && frames == 1 && hints.interaction != "[F] 开门")
+            std::cerr << "ERROR::Missing entrance interaction hint\n";
+        direction::MissionPanel panel;
+        if (exploration && basement && !debugHud) {
+            const auto front = engine.getCameraForward();
+            const bool request = (!restoring && engine.getKeyPressedThisMoment(GLFW_KEY_V)) || (smoke && frames == 1);
+            panel = mission.update(state, {pos.x,pos.y,pos.z}, {front.x,front.y,front.z}, request, dt);
+            if (smoke && frames == 1 && panel.destination.empty())
+                std::cerr << "ERROR::Missing entrance direction\n";
+            if (c.collected && !state.escaped) hints.progress = "[B]  查看背包";
+        }
+        hud->drawFrame(hints,panel,overlay,dt,SCR_WIDTH,SCR_HEIGHT);
+    }
+
     void drawExplorationHud(gameEngine& engine)
     {
         if (!exploration)
@@ -543,6 +729,16 @@ public:
     }
 
 private:
+    haunt::EncounterDisplay encounterDisplay;
+    haunt::Overlay overlay;
+    bool restoring = false;
+    mission_scene::Locations locations;
+    direction::MissionGuide mission;
+    bool insideHouse = false;
+    direction::DirectionSystem guidance;
+    std::unique_ptr<DirectionHud> hud;
+    glm::vec3 initialForward{};
+    bool debugHud = false;
     std::unique_ptr<GameAudio> audio;
     std::unique_ptr<spirit::SpiritNarrator> narrator;
     std::unique_ptr<exploration::ExplorationConfig> explorationConfig;
