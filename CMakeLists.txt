@@ -26,6 +26,9 @@ foreach(app opengltest jelt_test)
     add_test(NAME ${app}_smoke COMMAND ${app} --smoke-test)
     set_tests_properties(${app}_smoke PROPERTIES TIMEOUT 90 FAIL_REGULAR_EXPRESSION "ERROR::")
 endforeach()
+add_subdirectory(gameplay)
+target_include_directories(opengltest PRIVATE "${CMAKE_SOURCE_DIR}")
+target_link_libraries(opengltest PRIVATE spirit_monologue)
 set(OPENAL_ROOT "${CMAKE_SOURCE_DIR}/third_party/openal")
 target_sources(opengltest PRIVATE
     opengltest/src/gameEngine.cpp
@@ -60,5 +63,5 @@ add_test(NAME haunt_behavior COMMAND haunt_tests)
 add_test(NAME haunt_playtest COMMAND opengltest --haunt-playtest)
 set_tests_properties(haunt_playtest PROPERTIES TIMEOUT 120
     PASS_REGULAR_EXPRESSION "PASS: three chapters" FAIL_REGULAR_EXPRESSION "ERROR::")
-add_dependencies(vendor_apps haunt_tests)
+add_dependencies(vendor_apps haunt_tests monologue_test)
 

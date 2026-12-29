@@ -4,6 +4,7 @@
 #include "haunt/session.h"
 #include "../../tests/haunt_playtest.h"
 #include "game_audio.h"
+#include "gameplay/engine_adapter.h"
 #include "exploration/exploration_system.h"
 #include "basement/anomaly_system.h"
 #include <algorithm>
@@ -66,6 +67,8 @@ public:
             if (audio)
                 audio->update(engine.playercam->Position, engine.playercam->Yaw);
             frameGameplay(engine, focusedBefore, wasDoorOpenBefore);
+            if (narrator)
+                narrator->update(engine, session->chapterNumber(), session->blocksMonologue());
         }
 
         engine.text(
@@ -205,7 +208,10 @@ public:
             notice = "Gameplay config error - see console.";
         }
         if (!smoke && !replay)
+        {
             audio = std::make_unique<GameAudio>("resources/audio");
+            narrator = std::make_unique<spirit::SpiritNarrator>(spirit::configuredModel());
+        }
     }
     static const std::string* mappedItem(const std::string& node)
     {
@@ -538,6 +544,7 @@ public:
 
 private:
     std::unique_ptr<GameAudio> audio;
+    std::unique_ptr<spirit::SpiritNarrator> narrator;
     std::unique_ptr<exploration::ExplorationConfig> explorationConfig;
     std::unique_ptr<exploration::ExplorationService> exploration;
     std::unique_ptr<basement::BasementConfig> basementConfig;
