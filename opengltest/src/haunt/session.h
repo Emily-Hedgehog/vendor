@@ -83,6 +83,11 @@ private:
     }
 public:
     explicit Session(gameEngine& e):engine(e) {}
+    int chapterNumber() const { return stage; }
+    bool blocksMonologue() const {
+        return paused || ai.state==State::Dead || ai.state==State::Chase ||
+               ai.state==State::Contact || ai.dialogue.visible!=Cue::None;
+    }
     bool clear(Point a,Point b) {
         double d=distance(a,b);
         if (d<1e-5) return true;
