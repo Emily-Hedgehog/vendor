@@ -35,12 +35,7 @@ class Loader
     }
 
     {
-        std::string sceneConfigPath =
-#ifdef OPENG_ASSET_DIR
-            std::string(OPENG_ASSET_DIR) + "/scene.json";
-#else
-            "scene.json";
-#endif
+        const std::string sceneConfigPath = "scene.json";
         Json sceneConfig = Json::parseFile(sceneConfigPath);
         const Json& configuredInteractions = sceneConfig["interacts"];
         doorMap.clear();
@@ -169,12 +164,7 @@ class Loader
         //门处理,作为试验项目
         if (doorMap.find(mynode->name) != doorMap.end())
         {
-            std::string doorConfigPath =
-            #ifdef OPENG_ASSET_DIR
-                            std::string(OPENG_ASSET_DIR) + "/doors.json";
-            #else
-                            "doors.json";
-            #endif
+            const std::string doorConfigPath = "doors.json";
             mynode->config = zzz_h_uuu::make_any<std::shared_ptr<config_v<door_config>>>(std::make_shared<door_config>(doorConfigPath.c_str(),mynode->name));
             mynode->tag = CONF_TAG::DOOR;
             //mynode->localTransform = mynode->localTransform * ptr->initialize_mode();
@@ -379,6 +369,19 @@ class Loader
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
         CollectDrawItems(rootnode, viewMatrix,projection,rayChoosenName);
         renderer.draw(shader,outlineShader,lightCollection,&this->choosenNode,is_update);
+        is_update = false;
+    }
+
+
+    void draw_defer(Shader& shader,Shader& geoShader,Shader&lightShader,Shader& outlineShader,const playerCamera& camera,bool& is_update)
+    {
+        this->choosenNode = nullptr;
+        lightCollection.update(lightShader, camera);
+        lightCollection.update(shader, camera);
+        auto viewMatrix = camera.GetViewMatrix();
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        CollectDrawItems(rootnode, viewMatrix,projection,rayChoosenName);
+        renderer.deferDraw(geoShader,lightShader,shader,outlineShader,lightCollection,&this->choosenNode,is_update);
         is_update = false;
     }
 
@@ -818,12 +821,13 @@ class Loader
         return true;
     }
 
-    void change_red(Shader& shader)
+    void change_red(Shader& shader,Shader& lightShader)
     {
         shader.use();
         is_red = !is_red;
         shader.setBool("red_only", is_red);
-
+        lightShader.use();
+        lightShader.setBool("red_only", is_red);
         moveMap["BSMT_Pipes_Main_246"] = !moveMap["BSMT_Pipes_Main_246"];
     }
 

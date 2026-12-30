@@ -28,11 +28,7 @@ class lights
     std::unique_ptr<Shader>lightDepthShader;
     std::vector<std::string> prolight;
     lights(const std::string& path =
-    #ifdef OPENG_ASSET_DIR
-            std::string(OPENG_ASSET_DIR) + "/lights.json"
-    #else
             "lights.json"
-    #endif
     )
     {
         sorter.reserve(16);
@@ -52,7 +48,7 @@ class lights
                 value["intensity"].floatValue(),
                 static_cast<ROOMTAG>(value["belongto"].number())
             };
-            controller[name] = std::pair<lightConfig,bool>(config,true);
+            controller[name] = std::pair<lightConfig,bool>(config,false);
         }
     }
 
@@ -282,11 +278,10 @@ class lights
         lightDepthShader->setVec3("lightPos", config.lightPos);
         lightDepthShader->setFloat("far_plane", far);
          for (GLuint i = 0; i < 6; ++i)
-            glUniformMatrix4fv(
-        glGetUniformLocation(lightDepthShader->ID, ("shadowMatrices[" + std::to_string(i) + "]").c_str()), 
-        1, 
-        GL_FALSE, 
-        glm::value_ptr(config.shadowTransforms[i]));
+            lightDepthShader->setMat4(
+                "shadowMatrices[" + std::to_string(i) + "]",
+                config.shadowTransforms[i]
+            );
         glEnable(GL_CULL_FACE);
         glCullFace(GL_FRONT);
     }

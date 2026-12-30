@@ -21,10 +21,6 @@
 #include<vector>
 #include<unordered_map>
 #include<ghost.h>
-#include <filesystem>
-#ifdef _WIN32
-#include <windows.h>
-#endif
 #define CAMERA_P
 
 // settings
@@ -58,22 +54,22 @@ class gameConfig
 class gameEngine
 {
     public:
-    bool getKeyPressedThisMoment(int key)//help to detect if a key is pressed for the first time in this frame
+    inline bool getKeyPressedThisMoment(int key)//help to detect if a key is pressed for the first time in this frame
     {
         return Keypressedthismoment[key];
     }
 
-    bool getKeyPressed(int key)//help to detect if a key is pressed
+    inline bool getKeyPressed(int key)//help to detect if a key is pressed
     {
         return Keypressed[key];
     }
 
-    bool getKeyReleased(int key)
+    inline bool getKeyReleased(int key)
     {
         return Keyreleasedthismoment[key];
     }
 
-    void setMoveSpeed(float v)//use m/s
+    inline void setMoveSpeed(float v)//use m/s
     {
         if (v > 10.0f || v < 0.001f)
         {
@@ -83,17 +79,17 @@ class gameEngine
         loader->phymachine.player->moveSpeed = v;    
     }
 
-    float getRunTime()//get real time(s)
+    inline float getRunTime()//get real time(s)
     {
         return currentFrame;
     }
 
-    float getDeltaTime() const
+    inline float getDeltaTime() const
     {
         return deltaTime;
     }
 
-    std::optional<std::string> FocusedObj()//get choosed object,use for interact
+    inline std::optional<std::string> FocusedObj()//get choosed object,use for interact
     {
         if (loader->rayChoosenName == "#Empty")return std::nullopt;
 
@@ -101,41 +97,41 @@ class gameEngine
     }
 
     
-    std::optional<std::string> getFocusedObject()
+    inline std::optional<std::string> getFocusedObject()
     {
         return FocusedObj();
     }
 
-    void toggleFlashlight()//change mode of spot light
+    inline void toggleFlashlight()//change mode of spot light
     {
         flash_controller = !flash_controller;
         shader->use();
         shader->setBool("spotLightEnabled", flash_controller);
     }
 
-    void setFlashlight(bool enabled)
+    inline void setFlashlight(bool enabled)
     {
         flash_controller = enabled;
         shader->use();
         shader->setBool("spotLightEnabled", flash_controller);
     }
 
-    bool flashlightEnabled() const
+    inline bool flashlightEnabled() const
     {
         return flash_controller;
     }
 
-    void text(const std::string& text, float screen_X, float screen_Y, const float scale, const glm::vec3 & color = glm::vec3(0.9f,0.9f,0.9f))
+    inline void text(const std::string& text, float screen_X, float screen_Y, const float scale, const glm::vec3 & color = glm::vec3(0.9f,0.9f,0.9f))
     {
         textrender->render(*textshader,text, color, screen_X, screen_Y, scale);
     }
 
-    std::vector<std::string> getInteractList()
+    inline std::vector<std::string> getInteractList()
     {
         return loader->getInteractList();
     }
 
-    void setInitialNodeModelMatrix(
+    inline void setInitialNodeModelMatrix(
         const std::string& nodeName,
         const glm::mat4& modelMatrix
     )
@@ -143,42 +139,42 @@ class gameEngine
         initialNodeModelMatrixMap[nodeName] = modelMatrix;
     }
 
-    void change_door(const std::string& doorname, IntMODE targetMode)
+    inline void change_door(const std::string& doorname, IntMODE targetMode)
     {
         loader->setDoorState(doorname, targetMode == IntMODE::ON);
     }
 
-    void setDoorOpen(const std::string& doorname, bool open)
+    inline void setDoorOpen(const std::string& doorname, bool open)
     {
         loader->setDoorState(doorname, open);
     }
 
-    bool toggleDoor(const std::string& doorname)
+    inline bool toggleDoor(const std::string& doorname)
     {
         return loader->toggleDoorState(doorname);
     }
 
-    void change_red()
+    inline void change_red()
     {
-        loader->change_red(*shader);
+        loader->change_red(*shader,*lightShader);
     }
 
-    glm::vec3 getPos()//get player's position
-    {
-        return playercam->Position;
-    }
-
-    glm::vec3 getCameraPosition() const
+    inline glm::vec3 getPos()//get player's position
     {
         return playercam->Position;
     }
 
-    glm::vec3 getCameraForward() const
+    inline glm::vec3 getCameraPosition() const
+    {
+        return playercam->Position;
+    }
+
+    inline glm::vec3 getCameraForward() const
     {
         return playercam->Front;
     }
 
-    void change_light()
+    inline void change_light()
     {
         loader->lightCollection.change_mode(*playercam);
     }
@@ -200,8 +196,11 @@ class gameEngine
 
         if (!loader->setShowState(iter->second.first, true))
             return false;
+
+        updateDep = true;
         return true;
     }
+
 
     bool setMoveMode(float distance)
     {
@@ -218,27 +217,32 @@ class gameEngine
         return true;
     }
 
-    void changeStateofSubWindow(const std::string& photoName,bool is_showed)//用于图片查看,参数为其在场景内注册的物品
+    inline void changeStateofSubWindow(const std::string& photoName,bool is_showed)//用于图片查看,参数为其在场景内注册的物品
     {
         this->photoName = photoName;
         this->SubWindowOpened = is_showed;
     }
 
-    void loadPhotoTexture(const std::string& objname, const char* path)
+    inline void loadPhotoTexture(const std::string& objname, const char* path)
     //加载物品及其放大图片的映射
     //仅允许在game.onStart()中调用
     {
         loader->loadPhotoTexture(objname, path);
     }
 
-    void takePhotoNow()
+    inline void takePhotoNow()
     {
         cameraTaken = true;
     }
 
-    ROOMTAG getCamPos()const
+    inline ROOMTAG getCamPos()const
     {
         return playercam->room;
+    }
+
+    inline int getfps()const
+    {
+        return fps;
     }
 
     private:
@@ -345,7 +349,8 @@ class gameEngine
     std::unique_ptr<Shader> crossShader;
     std::unique_ptr<Shader> outlineShader;
     std::unique_ptr<Shader> ghostShader;
-    
+    std::unique_ptr<Shader> geoShader;
+    std::unique_ptr<Shader> lightShader;
 
     //Loader
     std::unique_ptr<Loader> loader = nullptr;
@@ -366,33 +371,15 @@ class gameEngine
     
     //Lighting controller
     bool updateDep = true;
-    std::filesystem::path originalWorkingDirectory;
 
-    void useExecutableAssetDirectory()
-    {
-        originalWorkingDirectory = std::filesystem::current_path();
-#ifdef _WIN32
-        char executablePath[MAX_PATH]{};
-        const DWORD length = GetModuleFileNameA(
-            nullptr,
-            executablePath,
-            static_cast<DWORD>(sizeof(executablePath))
-        );
-        if (length == 0 || length >= sizeof(executablePath))
-            throw std::runtime_error("Could not determine executable directory");
-
-        std::filesystem::current_path(
-            std::filesystem::path(executablePath).parent_path()
-        );
-#endif
-    }
+    //性能与设置
+    bool highQuality = false;
+    int fps = 0;
 
     ~gameEngine()
     {
         loader.reset();
         glDeleteVertexArrays(1, &emptyVAO);
-        std::error_code error;
-        std::filesystem::current_path(originalWorkingDirectory, error);
         if (instance == this)
             instance = nullptr;
         // glfw: terminate, clearing all previously allocated GLFW resources.
@@ -402,7 +389,6 @@ class gameEngine
 
     void staticShaderConfig()
     {
-        std::cout<<glGetString(GL_RENDERER)<<std::endl;
         skyshader->use();
         skyshader->setInt("skybox", 0);
 
@@ -422,16 +408,33 @@ class gameEngine
             glm::cos(glm::radians(20.0f))
         );
         shader->setBool("red_only", false);
+        
+        lightShader->use();
+        lightShader->setFloat("spotLight.constant", 1.0f);
+        lightShader->setFloat("spotLight.linear", 0.09f);
+        lightShader->setFloat("spotLight.quadratic", 0.032f);
+        lightShader->setFloat("amblightIntensity", 0.003f);
+        lightShader->setVec3("lightIntensity", 15.0f,15.0f,15.0f);
+        lightShader->setFloat(
+            "spotLight.cutOff",
+            glm::cos(glm::radians(10.0f))
+        );
+
+        lightShader->setFloat(
+            "spotLight.outerCutOff",
+            glm::cos(glm::radians(20.0f))
+        );
+        lightShader->setBool("red_only", false);
+
         textshader->use();
         //正交矩阵
         glm::mat4 projection = glm::ortho(0.0f, (float)SCR_WIDTH, 0.0f, (float)SCR_HEIGHT);
-        glUniformMatrix4fv(glGetUniformLocation(textshader->ID, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+        textshader->setMat4("projection", projection);
         textshader->setInt("text", 0);
     }
 
     gameEngine(unsigned int scr_width = SCR_WIDTH, unsigned int scr_height = SCR_HEIGHT)
     {
-        useExecutableAssetDirectory();
         instance = this;
         pframebuffer_size_callback = framebuffer_size_callback_static;
         pmouse_callback = mouse_callback_static;
@@ -509,7 +512,14 @@ class gameEngine
             "glsl/ghost.vs",
             "glsl/ghost.fs"
         );
-
+        geoShader = std::make_unique<Shader>(
+            "glsl/lightdefer.vs",
+            "glsl/lightdefer.fs"
+        );
+        lightShader = std::make_unique<Shader>(
+            "glsl/light_cube_for_defer.vs",
+            "glsl/light_cube_for_defer.fs"
+        );
 
         initSceneFBO();
 
@@ -567,6 +577,8 @@ class gameEngine
             currentFrame = static_cast<float>(glfwGetTime());
             deltaTime = currentFrame - lastFrame;
             lastFrame = currentFrame;
+            fps = 1 / deltaTime;
+
             #ifdef CAMERA_P
             high_level_processInput(window);
             #else
@@ -657,6 +669,17 @@ class gameEngine
             shader->setBool("spotLightEnabled", flash_controller);
             shader->setVec3("spotLight.direction",playercam->Front);
             shader->setVec3("camPos",playercam->Position);
+
+            geoShader->use();
+            geoShader->setMat4("view", view);
+            geoShader->setMat4("projection", projection);
+
+            lightShader->use();
+            lightShader->setVec3("spotLight.position",playercam->Position);
+            lightShader->setBool("spotLightEnabled", flash_controller);
+            lightShader->setVec3("spotLight.direction",playercam->Front);
+            lightShader->setVec3("camPos",playercam->Position);
+
             outlineShader->use();
             outlineShader->setMat4("projection", projection);
             outlineShader->setMat4("view", view);
@@ -678,9 +701,9 @@ class gameEngine
             
 
             loader->getGlobalMatrix(loader->rootnode);
-            loader->draw(*shader,*outlineShader,*playercam,updateDep);
+            loader->draw_defer(*shader,*geoShader,*lightShader,*outlineShader,*playercam,updateDep);
             ghost->updatePos(*playercam, ghostDistance - currentFrame * ghost->ghostspeed);
-            
+
             game.onUpdate(*this);
             playercam->updateCameraPosition();
 
@@ -847,7 +870,7 @@ class gameEngine
         glRenderbufferStorage(
             GL_RENDERBUFFER,
             GL_DEPTH24_STENCIL8,
-            2000, 1200
+            SCR_WIDTH,SCR_HEIGHT
         );
 
         // 绑定到深度模板附件

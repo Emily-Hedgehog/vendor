@@ -17,6 +17,8 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include <cstdlib>
+#include <filesystem>
 
 namespace I = ImGui;
 using namespace exploration;
