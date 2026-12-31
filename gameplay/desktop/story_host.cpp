@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <wrl.h>
 #include <WebView2.h>
+#include <WebView2EnvironmentOptions.h>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -31,6 +32,7 @@ struct Host::Window {
     bool play=false, quit=false, shown=false, leave=false, success=false, failed=false;
     const bool test;
     std::string state, config;
+    std::wstring pendingTestRecording;
     std::wstring url=L"https://oldhouse.example/index.html?native";
     explicit Window(bool check):test(check) {
         if(test) url+=L"&test";
@@ -97,6 +99,13 @@ struct Host::Window {
             WideCharToMultiByte(CP_UTF8,0,msg.data()+5,length,state.data(),size,nullptr,nullptr);
             play=leave=true;
             hide();
+        } else if(test && msg.rfind(L"playing:",0)==0) {
+            if(shown || pendingTestRecording.empty() || msg.substr(8)!=pendingTestRecording) {
+                fail(E_FAIL);
+                return;
+            }
+            std::wcout<<L"Autoplay verified: "<<pendingTestRecording<<std::endl;
+            pendingTestRecording.clear();
         } else if(test && msg==L"passed") {
             quit=success=true;
         } else if(msg.rfind(L"error:",0)==0) {
@@ -178,7 +187,13 @@ struct Host::Window {
         const auto profile=std::filesystem::path(home)/L"VendorOldHouse"/
             (test?L"TestView":L"StoryView");
         std::filesystem::create_directories(profile);
-        auto hr=CreateCoreWebView2EnvironmentWithOptions(nullptr,profile.c_str(),nullptr,
+        // The player repairs props in the 3D window. Those key presses are not
+        // DOM gestures. Only this app's local, navigation-locked WebView uses this policy.
+        auto options=Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
+        if(!options || FAILED(options->put_AdditionalBrowserArguments(
+                L"--autoplay-policy=no-user-gesture-required")))
+            throw std::runtime_error("Cannot configure the story audio player");
+        auto hr=CreateCoreWebView2EnvironmentWithOptions(nullptr,profile.c_str(),options.Get(),
             Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
                 [this](HRESULT result,ICoreWebView2Environment* env)->HRESULT {
                     if(FAILED(result)||!env) { fail(result); return S_OK; }
@@ -212,9 +227,12 @@ bool Host::waitForPlay() {
 }
 bool Host::paused() const { return win->shown; }
 bool Host::leaving() const { return win->quit || win->leave; }
+bool Host::awaitingPlaybackTest() const { return !win->pendingTestRecording.empty(); }
 bool Host::passed() const { return win->success; }
 const std::string& Host::checkpoint() const { return win->state; }
 void Host::publish(const std::string& event,const std::string& progress) {
+    if(win->test && event=="recording" && progress!="null")
+        win->pendingTestRecording=wide(progress);
     if(event!="sync" && event!="recording") win->show();
     win->send("{\"op\":\""+event+"\",\"state\":"+progress+"}");
 }

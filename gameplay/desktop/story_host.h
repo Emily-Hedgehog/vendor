@@ -16,5 +16,6 @@ public:
     bool leaving() const;
     void publish(const std::string& event, const std::string& progress);
     bool passed() const;
+    bool awaitingPlaybackTest() const;
 };
 }

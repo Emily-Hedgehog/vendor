@@ -24,7 +24,7 @@ class Playback {
     SoundPort* native=nullptr;
     unsigned serial=0;
     float remaining=0;
-    bool linked=false;
+    bool linked=false, playbackRequested=false;
     void emit(const std::string& id){
         if(!linked)return;
         std::ofstream out("repair-events.txt",std::ios::trunc);
@@ -39,11 +39,14 @@ public:
         if(remaining<=0)subtitle.clear();
     }
     void stop(){
-        if(remaining>0){if(native)native->stop();emit("stop");}
+        // Some WAVs outlast their 12-second subtitle. Pause must still stop them.
+        if(playbackRequested){if(native)native->stop();emit("stop");}
+        playbackRequested=false;
         remaining=0;subtitle.clear();
     }
     void play(const exploration::ItemDefinition& item){
         if(item.category!=exploration::ItemCategory::MemoryClue)return;
+        playbackRequested=true;
         remaining=12;subtitle="「"+item.name+"」  "+item.viewText;
         if(native) native->play(item.id,item.audioCue);
         else emit(item.id);
