@@ -33,7 +33,9 @@ struct GuidanceReader {
         const auto pos = session.engine.getPos();
         const bool choice = session.powerFound && session.oldPhoto && session.stage == 3 &&
                             room({pos.x,pos.z},3) == Power;
-        return display.update(session.ai,session.paused,session.showStatus,choice,session.sacrifice);
+        auto overlay = display.update(session.ai,session.paused,session.showStatus,choice,session.sacrifice);
+        if (session.reviewing) overlay.photoNumber = session.photoCount;
+        return overlay;
     }
 };
 }
