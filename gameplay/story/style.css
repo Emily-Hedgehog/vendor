@@ -3,3 +3,8 @@
 @media(max-height:760px) and (min-width:801px){#ui{padding:20px 4vw}.hero{margin:12px auto}.journal{padding:16px 22px}.journal .entry{min-height:40px;padding:6px}.journal .bar,.journal .tabs{margin:6px 0}.journal .hint{margin-top:8px}.journal .primary{margin-top:9px}.menu p{margin-bottom:2vh}}
 @media(max-width:800px){#ui{padding:19px 5vw}.hero{flex-direction:column;justify-content:flex-end;gap:16px}.journal,.left,.narrative{width:100%;margin:0;max-width:560px;align-self:center}.left{padding:2vh 0 0}.left p{font-size:14px}.narrative{padding:16px 0}.journal{padding:16px}.menu{margin:0 0 4vh 6vw}.menu h1{font-size:96px}header,footer,.bar{gap:8px;flex-wrap:wrap}footer .small{font-size:12px}.journal .entry{min-height:41px}.kicker{font-size:12px}.kicker:before{width:18px}.tools{gap:6px}.primary,.secondary{font-size:14px;padding:10px 12px}.quiet{font-size:13px;padding:5px}.panel{padding:22px}.bag{grid-template-columns:1fr 1fr}.narrative p{font-size:17px}#view{object-position:66% center}.actions{margin-top:14px}kbd{display:none}.left h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#rain{display:none!important}*{transition:none!important}}
+
+body[data-room=stairs] .narrative{margin:0 0 0 auto;max-width:min(44vw,560px);background:#04090cd4;border-top:1px solid var(--wire)}
+body[data-room=wall] .wall{align-self:flex-end;margin-bottom:1vh;background:#0b0608d4;padding:20px}
+@media(max-width:800px){body[data-room=stairs] .narrative{margin:auto auto 0;max-width:100%;padding:22px}body[data-room=stairs] .hero{min-height:68vh}.panel{max-height:88dvh}}
+.evidence{display:block;max-width:100%;max-height:34vh;object-fit:contain;margin:0 auto 1em}

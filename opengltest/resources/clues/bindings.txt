@@ -1,0 +1,24 @@
+CLUES1 23
+photo_childhood PROP_Corridor_Photo_3_147 1 1 1 1 0 1 -0.529586 0 0 0 0 1 0 0 0 0 -1 0 6.55 2.227 -7.8 1
+photo_school_gate PROP_Corridor_Photo_2_146 1 1 1 0 0 1 -0.478862045 0.006339007 4.2e-8 0 0.013236487 0.999912394 0 0 -8.7e-8 1e-9 -1 0 5.85 1.5 -7.94 1
+photo_family_dinner PROP_Living_Photo_A_152 1 1 1 1 0 1 1.018045996 0 -0.179508995 0 0 0.977322 0 0 0.076979981 0 0.436575124 0 3.75 0.84 -0.3 1
+photo_old_house PROP_Corridor_Photo_1_145 1 1 1 1 0 0 -1 0 8.7e-8 0 0 1 0 0 -8.7e-8 0 -1 0 5.2 1.55 -7.94 1
+book_picture_book PROP_Living_Books_Floor_157 1 1 1 1 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0.9 0 -4.6 1
+book_textbook PROP_StairHall_Papers_167 1 1 1 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 15.071783 0.005 -4.964774 1
+book_father_diary PROP_Bedroom_Papers_165 1 1 1 1 0 0 1 0 0 0 0 1 0 0 0 0 1 0 4.280335 0.005 -10.942978 1
+book_recipe PROP_Kitchen_Papers_158 1 1 1 1 0 0 1 0 0 0 0 1 0 0 0 0 1 0 10.796347 0.378 -4.343197 1
+paper_drawing PROP_Corridor_Papers_148 1 1 1 1 0 0 1 0 0 0 0 1 0 0 0 0 1 0 7.661065 0.005 -6.939804 1
+paper_report_card PROP_Bedroom_Photo_A_161 1 1 1 1 0 1 1 0 0 0 0 1 0 0 0 0 1 0 3.55 0.88 -8.3 1
+paper_letter_home PROP_Living_Papers_156 1 1 1 1 0 0 1 0 0 0 0 1 0 0 0 0 1 0 4.302809 0.0055 -3.553409 1
+paper_movie_ticket PROP_Bedroom_LoosePhotos_164 1 1 1 1 0 0 1 0 0 0 0 1 0 0 0 0 1 0 4.353752 0.005 -10.695395 1
+clue_music_box - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_unanswered_phone - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_rainy_argument - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_locked_outside - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_scream_cut - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_glass_break - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_dragging - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_emergency_dial - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_reversed_lullaby - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+sound_confession_tape - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
+clue_stopped_clock - 1 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1

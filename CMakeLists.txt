@@ -27,6 +27,9 @@ foreach(app opengltest jelt_test)
     set_tests_properties(${app}_smoke PROPERTIES TIMEOUT 90 FAIL_REGULAR_EXPRESSION "ERROR::")
 endforeach()
 add_subdirectory(gameplay)
+if(WIN32)
+    include(gameplay/desktop/webview.cmake)
+endif()
 target_include_directories(opengltest PRIVATE "${CMAKE_SOURCE_DIR}")
 target_link_libraries(opengltest PRIVATE spirit_monologue)
 set(OPENAL_ROOT "${CMAKE_SOURCE_DIR}/third_party/openal")
@@ -82,3 +85,19 @@ set_tests_properties(haunt_playtest PROPERTIES TIMEOUT 120
     PASS_REGULAR_EXPRESSION "PASS: three chapters" FAIL_REGULAR_EXPRESSION "ERROR::")
 add_dependencies(vendor_apps haunt_tests monologue_test direction_tests guidance_overlay_tests)
 
+# The visible WebView test uses a separate profile. Run it explicitly on a desktop.
+add_custom_target(story_ui_check
+    COMMAND "$<TARGET_FILE:opengltest>" --story-ui-test
+    DEPENDS opengltest USES_TERMINAL)
+add_executable(clue_bridge_test tools/clue-editor/test_bridge.cpp)
+add_executable(repairs_test gameplay/repairs/test_repairs.cpp
+    exploration/src/exploration_system.cpp basement/src/anomaly_system.cpp)
+target_include_directories(repairs_test PRIVATE exploration/include basement/include)
+foreach(test_target clue_bridge_test repairs_test)
+    target_compile_options(${test_target} PRIVATE /utf-8)
+    add_dependencies(vendor_apps ${test_target})
+endforeach()
+add_test(NAME clue_pickup COMMAND clue_bridge_test)
+add_test(NAME basement_repairs COMMAND repairs_test
+    opengltest/resources/clues/catalog.json opengltest/resources/clues/repairs.json)
+set_tests_properties(basement_repairs PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

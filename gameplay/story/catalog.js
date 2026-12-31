@@ -270,7 +270,7 @@ const catalog = {
     },
     "storage_locked": {
       "name": "储藏室门被锁住",
-      "desc": "储物间的电子密码锁没有电，恢复供电并挪开挡门的家具后，锁屏亮起并显示缺了三位密码碎片。",
+      "desc": "储物间的电子密码锁没有电，恢复供电并挪开挡门的家具后，锁屏亮起。门边画着三块碎片。",
       "need": [
         "breaker",
         "furniture_shift"
@@ -341,7 +341,7 @@ const catalog = {
         [
           "tape_inserted",
           "播放磁带",
-          "把磁带放进录音机，听完主角亲口留下的自白。"
+          "放入磁带，按下播放键。里面的声音听起来很熟悉。"
         ]
       ],
       "reward": "sound_confession_tape",

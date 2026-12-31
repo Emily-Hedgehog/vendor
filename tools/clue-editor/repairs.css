@@ -1,0 +1,26 @@
+#repairJump{margin:0 13px 6px;justify-content:flex-start;background:#243832;color:var(--green);font-size:13px}
+#bench{position:absolute;inset:0;overflow:auto;padding:18px 5%;scrollbar-width:thin;display:flex;flex-direction:column;justify-content:safe center;gap:14px;background:radial-gradient(ellipse at 20% 0,#253133,#13191d 78%)}
+#stage.repairMode>:not(#bench){display:none!important}
+.repairTitle{display:flex;align-items:center;gap:9px}.repairTitle h2{font-size:19px}.repairTitle .pill{color:#e2bc85;background:#473928}
+#bench .map{width:100%;height:auto;max-height:39vh;min-height:185px;display:block;flex-shrink:1}
+.map .station{cursor:pointer}.station:hover circle{stroke:#fff;stroke-width:3px}
+.map text{fill:#97ada8;font:13px 'Microsoft YaHei',sans-serif}.map .number{font:12px Consolas;fill:#d6eee6;pointer-events:none}
+.map .chosen{animation:pulse 1.8s infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{50%{opacity:.45;transform:scale(1.12)}}
+.keys{display:flex;gap:14px;align-items:center;color:#a3adb3;font-size:12px;flex-wrap:wrap}.keys b{color:var(--green)}.keys em{color:#e5af68;font-style:normal}
+.trial{border:1px solid #37494a;border-radius:9px;background:#1d272b;padding:15px 18px}
+.trial p{font-size:13px;margin:8px 0 12px;color:#cbd7d6;white-space:pre-wrap;overflow-wrap:anywhere}
+.trial .primary{user-select:none;touch-action:none}
+.trial .track{height:4px;border-radius:3px;background:#344347;margin-top:10px;overflow:hidden}
+#fill{height:100%;background:var(--green);width:0}
+#trialCode{max-width:135px;margin:0;letter-spacing:.25em}
+#demoStatus{font-size:12px;color:#badccf}
+#fields .needs{padding-top:8px}#fields .needs label{margin-bottom:5px}
+#fields .needs summary{padding-left:0;color:#ced9da}#fields .needs.disabled{opacity:.7}
+#fields .repair audio{width:100%;height:35px;margin:10px 0}#fields .repair input[type=checkbox]{width:14px}
+#fields .repair small{word-break:break-all}#fields .repair .attach{width:100%;color:var(--green);border:1px dashed #6c8c80;padding:10px}
+#fields .repair textarea{min-height:60px}#fields .repair{padding:13px 18px}
+#listenGame,#repairTab.on{color:var(--green)}#listenGame.active{background:#324b41}
+#bench .mapCaption{font-size:12px;color:#8fa49d;white-space:nowrap}
+.work:has(#bench:not([hidden])) #spatial,.work:has(#bench:not([hidden])) #play{display:none}
+@media(max-width:1150px){#bench{padding:15px;gap:9px}.trial{padding:11px}.mapCaption{display:none}.repairTitle h2{font-size:16px}}
+

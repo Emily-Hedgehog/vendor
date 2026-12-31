@@ -5,6 +5,7 @@
 #include <gameEngine.h>
 #include <cmath>
 #include <limits>
+#include <vector>
 #include <algorithm>
 #include <unordered_map>
 
@@ -16,7 +17,7 @@ struct Prop {
 
 // Mesh-local aiming points. Several paper piles are spread across a room,
 // leaving the transform origin in empty space between sheets.
-inline const Prop props[] = {
+inline std::vector<Prop> props = {
     {"PROP_Corridor_Photo_3_147", "photo_childhood", "走廊", {0,.19f,0}},
     {"PROP_Corridor_Photo_2_146", "photo_school_gate", "走廊", {0,.19f,0}},
     {"PROP_Corridor_Photo_1_145", "photo_old_house", "走廊", {0,.19f,0}},
