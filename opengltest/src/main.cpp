@@ -7,6 +7,10 @@
 #include "gameplay/engine_adapter.h"
 #include "direction_hud.h"
 #include "mission_scene.h"
+#include "gameplay/clue_bridge.h"
+#include "gameplay/desktop/story_host.h"
+#include "gameplay/desktop/progress.h"
+#include "gameplay/repairs/adapter.h"
 #include "exploration/exploration_system.h"
 #include "basement/anomaly_system.h"
 #include <algorithm>
@@ -37,6 +41,32 @@ struct GuidanceReader {
 class ExampleGame : public gameConfig
 {
 public:
+    story::Host* storyUI=nullptr;
+    int storyTest=0, storyFrame=0;
+    std::string lastProgress;
+    bool progressDirty=true;
+    clues::Bridge clueImages;
+    clues::PickupPreview pickupPreview;
+    repairs::Controller repair;
+    struct StoryAudio : repairs::SoundPort {
+        story::Host* host=nullptr;
+        void play(const std::string& id,const std::string&) override {
+            host->publish("recording",story::quotedId(id));
+        }
+        void stop() override { host->publish("recording","null"); }
+    } storyAudio;
+    repairs::Playback memories;
+    const char* repairConfig=repairs::defaults;
+    static int repairZone(ROOMTAG zone) {
+        if(zone==ROOMTAG::BSMT_MAINHALL)return 1;
+        if(zone==ROOMTAG::BSMT_WORKSHOP)return 2;
+        if(zone==ROOMTAG::BSMT_STORAGE)return 3;
+        if(zone==ROOMTAG::BSMT_ELEC)return 4;
+        if(zone==ROOMTAG::BSMT_CORRIDOR)return 5;
+        return 0;
+    }
+    bool testClues = false, testRepairs = false;
+    std::string lastViewed;
     bool smoke = false;
     bool replay = false;
     std::optional<haunt::Playtest> test;
@@ -69,16 +99,70 @@ public:
                 7.69134998f, -1.70000005f, -4.3375001f, 1.0f
             }
         );
+        // Optional game-layer overlay. Validate the package before changing the scene.
+        if ((!smoke || testClues || testRepairs) && !replay) {
+            std::ifstream binding("resources/clues/bindings.txt");
+            if (binding) {
+                try {
+                    auto config = exploration::load_config_file(clues::Bridge::catalog);
+                    exploration::ExplorationService service(config);
+                    const char* path=std::filesystem::is_regular_file(repairs::custom)
+                         ? repairs::custom : repairs::defaults;
+                    basement::BasementAnomalySystem puzzles(repairs::load(path), service);
+                    auto props = mission_scene::props;
+                    clues::Bridge candidate;
+                    candidate.read(binding, props);
+                    for (const auto& prop : props)
+                        if (!service.catalog().find(prop.id))
+                            throw std::runtime_error("Clue missing from catalog: " + prop.id);
+                    repairConfig = path;
+                    clueImages = std::move(candidate);
+                    mission_scene::props = std::move(props);
+                    clueImages.configure<glm::mat4>(engine);
+                } catch (const std::exception& e) {
+                    std::cerr << "Clue package ignored: " << e.what() << std::endl;
+                }
+            }
+        }
     }
 
     void onUpdate(gameEngine& engine) override
     {
+        if (storyUI) {
+            if (storyUI->leaving()) throw story::ReturnToMenu{};
+            if (storyUI->paused()) return;
+            if (storyTest) ++storyFrame;
+            if ((engine.getKeyPressedThisMoment(GLFW_KEY_P) && !overlay.death) ||
+                (storyTest==1 && storyFrame==2)) {
+                pickupPreview.clear();
+                repair.interrupt();
+                memories.stop();
+                storyUI->publish("pause",story::snapshot(*exploration,*basement));
+                return;
+            }
+        }
+        if (testRepairs && frames==0) {
+            if (!clueImages.active() || repairConfig!=repairs::custom)
+                std::cerr << "ERROR::Custom repair package unavailable\n";
+            else std::cout << "Repair package loaded successfully\n";
+        }
+        if (testClues) {
+            // Exercise the same image registration and subwindow path during an opt-in smoke test.
+            const auto* entry = clueImages.find("photo_childhood");
+            if (!clueImages.show(engine, entry, {frames>0,frames>0,frames>0}))
+                std::cerr << "ERROR::Clue test needs a childhood picture in the exported package\n";
+            else
+                std::cout << "Clue preview frame " << frames << std::endl;
+        }
         const auto focusedBefore = engine.getFocusedObject();
         const auto& doors = engine.loader->doorMap;
         const bool wasDoorOpen = focusedBefore && doors.count(*focusedBefore) && doors.at(*focusedBefore);
         const bool suspended = haunt::GuidanceReader::read(*session) == direction::Encounter::Suspended;
         if (test) test->run();
-        else session->update();
+        else {
+            const auto* entry = focusedBefore ? clueImages.atNode(*focusedBefore) : nullptr;
+            session->update(!entry || entry->pickup, !clueImages.active());
+        }
         if (audio) audio->update(engine.playercam->Position, engine.playercam->Yaw);
 
         overlay = haunt::GuidanceReader::compose(*session, encounterDisplay);
@@ -90,9 +174,35 @@ public:
             guidance.notify({});
             notice.clear();
         }
-        if (!test && !overlay.suspended() && !restoring) {
+        if (overlay.suspended() || overlay.death || overlay.danger() || restoring) {
+            pickupPreview.clear();
+            repair.interrupt();
+            memories.stop();
+        }
+        if (!test && !overlay.suspended() && !restoring && !overlay.death) {
             frameGameplay(engine, focusedBefore, wasDoorOpen);
             if (engine.getKeyPressedThisMoment(GLFW_KEY_F2)) debugHud = !debugHud;
+        }
+        if (storyUI) {
+            if (storyTest==1 && storyFrame==1) verifyMission(engine,true);
+            if (storyTest==2 && storyFrame==2) {
+                verifyMission(engine);
+                if (!basement->escaped()) throw std::runtime_error("Story test: progress restore failed");
+            }
+            // Only serialize on inventory, puzzle or chapter events.
+            const bool lost=(overlay.death && basement->entered() && isBasementRoom(engine.getCamPos()))
+                         || (storyTest==1 && storyFrame==3);
+            if (lost || basement->escaped()) {
+                memories.stop();
+                storyUI->publish(lost ? "lost" : "finish",story::snapshot(*exploration,*basement));
+                throw story::ReturnToMenu{};
+            }
+            if (progressDirty) {
+                const auto progress=story::snapshot(*exploration,*basement);
+                if (progress!=lastProgress) storyUI->publish("sync",progress);
+                lastProgress=progress;
+                progressDirty=false;
+            }
         }
         // The engine copies this framebuffer into the photo after onUpdate.
         if (!engine.cameraTaken) {
@@ -242,14 +352,15 @@ public:
             debugHud = true;
         }
         if (replay) test.emplace(*session);
-        engine.loadPhotoTexture("", "skybox/front.png");
+        if (clueImages.active()) clueImages.start(engine);
+        else engine.loadPhotoTexture("", "skybox/front.png");
         try
         {
             explorationConfig = std::make_unique<exploration::ExplorationConfig>(
-                exploration::load_config_file("../exploration/config/collectibles.json"));
+                exploration::load_config_file(clueImages.active() ? clues::Bridge::catalog : "../exploration/config/collectibles.json"));
             exploration = std::make_unique<exploration::ExplorationService>(*explorationConfig);
             basementConfig = std::make_unique<basement::BasementConfig>(
-                basement::load_basement_config_file("../basement/config/anomalies.json"));
+                repairs::load(repairConfig));
             basement = std::make_unique<basement::BasementAnomalySystem>(*basementConfig, *exploration);
         }
         catch (const std::exception& e)
@@ -257,8 +368,26 @@ public:
             std::cerr << "Gameplay config error: " << e.what() << std::endl;
             notice = "Gameplay config error - see console.";
         }
+        if (storyUI) {
+            try {
+                if (!exploration || !basement || !clueImages.active() || repairConfig!=repairs::custom)
+                    throw std::runtime_error("Incomplete clue package");
+                story::restore(storyUI->checkpoint(),*exploration,*basement);
+                session->restorePhoto(exploration->inventory().contains("photo_childhood"));
+                if (storyTest) std::cout<<"Story scene "<<storyTest<<" restored, items: "
+                    <<exploration->inventory().entries().size()<<std::endl;
+            } catch (const std::exception& e) {
+                std::cerr<<"Story save: "<<e.what()<<std::endl;
+                storyUI->publish("invalid","null");
+                throw story::ReturnToMenu{};
+            }
+        }
         if (!smoke && !replay)
         {
+            if (storyUI) {
+                storyAudio.host=storyUI;
+                memories.bind(&storyAudio);
+            } else memories.enablePreview();
             audio = std::make_unique<GameAudio>("resources/audio");
             narrator = std::make_unique<spirit::SpiritNarrator>(spirit::configuredModel());
         }
@@ -303,6 +432,7 @@ public:
         {
             for (const auto& event : exploration->drainEvents())
             {
+                progressDirty=true;
                 if (event.type == exploration::ExplorationEventType::ItemCollected)
                 {
                     const auto* item = exploration->catalog().find(event.itemId);
@@ -321,10 +451,17 @@ public:
         {
             for (const auto& event : basement->drainEvents())
             {
+                progressDirty=true;
                 if (event.type == basement::BasementEventType::AnomalyActivated)
                     notice = "Anomaly awakened: " + event.anomalyId;
-                else if (event.type == basement::BasementEventType::AnomalyResolved)
+                else if (event.type == basement::BasementEventType::AnomalyResolved) {
                     notice = "Anomaly resolved: " + event.anomalyId + " -> clue stored";
+                    if (!smoke && !replay && exploration) {
+                        const auto* d=basement->definition(event.anomalyId);
+                        if (d && exploration->inventory().contains(d->rewardItemId))
+                            if(const auto* item=exploration->catalog().find(d->rewardItemId)) memories.play(*item);
+                    }
+                }
                 else if (event.type == basement::BasementEventType::TaskCompleted) {
                     notice = "Basement task complete! Press T again to escape.";
                     guidance.notify("异常已全部处理，按 T 逃离地下室");
@@ -336,13 +473,15 @@ public:
         }
     }
 
-    void collectFocused(gameEngine& engine, const std::string& nodeName, const std::string& itemId)
+    bool collectFocused(gameEngine& engine, const std::string& nodeName, const std::string& itemId)
     {
         if (!exploration)
-            return;
+            return false;
+        const auto eye = engine.getCameraPosition();
+        const auto forward = engine.getCameraForward();
         exploration::PlayerView view;
-        view.position = {engine.playercam->Position.x, 0.0f, engine.playercam->Position.z};
-        view.forward = {engine.playercam->Front.x, 0.0f, engine.playercam->Front.z};
+        view.position = {eye.x, 0.0f, eye.z};
+        view.forward = {forward.x, 0.0f, forward.z};
         exploration::InteractionCandidate candidate;
         candidate.interactableId = nodeName;
         candidate.itemId = itemId;
@@ -352,12 +491,12 @@ public:
         if (!selected)
         {
             notice = "Not in reach or already collected: " + itemId;
-            return;
+            return false;
         }
+        // Session handles the physical Q action with gameEngine::get_obj.
         const auto result = exploration->pickUp(*selected);
-        if (result.succeeded() && mappedItem(nodeName))
-            engine.loader->setShowState(nodeName, true);
         drainEvents();
+        return result.succeeded();
     }
 
     void completeGrowthForDemo(gameEngine& engine)
@@ -395,9 +534,13 @@ public:
         }
         const auto& entries = exploration->inventory().entries();
         viewIndex = (viewIndex + 1) % int(entries.size());
-        const auto result = exploration->openItem(entries[viewIndex].itemId);
-        if (result.succeeded() && result.view)
+        lastViewed = entries[viewIndex].itemId;
+        const auto result = exploration->openItem(lastViewed);
+        if (result.succeeded() && result.view) {
             guidance.notify("正在查看「" + result.view->name + "」  ·  按 B 切换物品");
+            memories.stop();
+            if (const auto* item=exploration->catalog().find(lastViewed)) memories.play(*item);
+        }
         drainEvents();
     }
 
@@ -435,9 +578,8 @@ public:
         return {};
     }
 
-    // Last hidden frame only. Exercise the real catalogs without using the
-    // prototype J shortcut or persisting anything to a player's session.
-    void verifyMission(gameEngine& engine)
+    // Smoke tests and the isolated WebView test use the real catalogs.
+    void verifyMission(gameEngine& engine, bool pauseAfterPart=false)
     {
         if (!exploration || !basement) {
             std::cerr << "ERROR::Mission configuration unavailable\n";
@@ -458,13 +600,14 @@ public:
             std::cerr << "ERROR::Guided collection failed to unlock basement\n";
             return;
         }
-        basement->enterBasement();
+        if (!basement->entered()) basement->enterBasement();
         while (!basement->taskComplete()) {
             const auto [def, step] = activeStep();
             if (!step || !basement->perform({def->id, step->action, step->key, step->value}).progressed()) {
                 std::cerr << "ERROR::Basement objective stalled\n";
                 return;
             }
+            if (pauseAfterPart && step->action==repairs::Type::CollectPart) return;
         }
         if (!basement->attemptEscape(true).succeeded())
             std::cerr << "ERROR::Basement escape unavailable\n";
@@ -478,35 +621,29 @@ public:
         if (!basement->entered() && progress.basementUnlocked && isBasementRoom(engine.getCamPos()))
         {
             basement->enterBasement();
+            progressDirty=true;
             drainEvents();
         }
         if (!basement->entered())
             return;
 
-        if (engine.getKeyPressedThisMoment(GLFW_KEY_T))
-        {
-            if (basement->taskComplete())
-            {
-                if (!basement->escaped())
-                {
-                    const auto escape = basement->attemptEscape(isBasementRoom(engine.getCamPos()));
-                    notice = escape.succeeded() ? "Escaped the basement: game test complete. Chapter 3 awaits."
-                                                : "Reach the basement interior to escape.";
-                    drainEvents();
-                }
-            }
-            else
-            {
-                const auto [def, step] = activeStep();
-                if (step) {
-                    const auto result = basement->perform({def->id, step->action, step->key, step->value});
-                    notice = "Basement: " + def->id + " / " + result.stepId;
-                    guidance.notify(result.message);
-                    drainEvents();
-                }
-            }
+        memories.tick(engine.getDeltaTime());
+        if (overlay.danger() || overlay.death) return;
+        if (!basement->taskComplete()) {
+            const auto input=repairs::sample(engine,repairZone(engine.getCamPos()),
+                GLFW_KEY_T,GLFW_KEY_BACKSPACE,GLFW_KEY_0,GLFW_KEY_KP_0);
+            repair.update(*basement,input);
+            if(input.press) progressDirty=true;
+            if(!repair.ui.notice.empty()) guidance.notify(repair.ui.notice);
+            drainEvents();
+            return;
         }
-
+        if (!basement->escaped() && engine.getKeyPressedThisMoment(GLFW_KEY_T)) {
+            const auto escape = basement->attemptEscape(isBasementRoom(engine.getCamPos()));
+            notice = escape.succeeded() ? "Escaped the basement: game test complete. Chapter 3 awaits."
+                                        : "Reach the basement interior to escape.";
+            drainEvents();
+        }
     }
 
     void drawBasementDebug(gameEngine& engine)
@@ -583,14 +720,31 @@ public:
             audio->play(GameAudioCue::LightSwitch, focusPoint(engine, 1.6f));
         if (pressed(GLFW_KEY_Q) && focusedBefore)
         {
-            if (const std::string* itemId = mappedItem(*focusedBefore))
-                collectFocused(engine, *focusedBefore, *itemId);
+            if (const auto* id = mappedItem(*focusedBefore); id && collectFocused(engine, *focusedBefore, *id))
+                pickupPreview.start(clueImages.find(*id), engine.getRunTime());
         }
-        if (pressed(GLFW_KEY_B))
+        if (pressed(GLFW_KEY_B) && !overlay.danger() && !overlay.death)
             viewNextItem();
         if (pressed(GLFW_KEY_J))
             completeGrowthForDemo(engine);
         updateBasement(engine);
+        if (overlay.danger() || overlay.death || engine.getKeyPressed(GLFW_KEY_TAB) ||
+            engine.getKeyPressed(GLFW_KEY_B) || engine.getKeyPressed(GLFW_KEY_I) ||
+            engine.getKeyPressed(GLFW_KEY_K))
+            pickupPreview.clear();
+        else
+            pickupPreview.show(engine);
+        if (clueImages.active() && basement && !engine.getKeyPressed(GLFW_KEY_TAB)) {
+            const auto* photo = basement->state("photo_changed");
+            const clues::Progress progress{
+                basement->entered(), photo && photo->status == basement::AnomalyStatus::Resolved,
+                basement->taskComplete()
+            };
+            if (engine.getKeyPressed(GLFW_KEY_B))
+                clueImages.show(engine, clueImages.find(lastViewed), progress);
+            else if (focusedBefore && engine.getKeyPressed(GLFW_KEY_I))
+                clueImages.show(engine, clueImages.atNode(*focusedBefore), progress);
+        }
     }
 
     void drawGuidance(gameEngine& engine, direction::Encounter encounter)
@@ -676,13 +830,9 @@ public:
             if (state.complete) {
                 if (!state.escaped && state.inBasement) c.action = "[T] 逃离地下室";
             } else {
-                const auto [def, step] = activeStep();
-                if (step) {
-                    state.step = def->id + "/" + step->id;
-                    state.detail = step->hint;
-                    state.anomaly = def->name;
-                    c.action = "[T] 处理异常 · " + def->name;
-                }
+                state.step = repair.ui.place ? repair.ui.place->node : "";
+                state.anomaly = state.inBasement ? repair.ui.detail : "返回地下室";
+                c.action = repair.ui.action;
             }
         }
         auto hints = guidance.update(c, dt);
@@ -699,6 +849,22 @@ public:
             if (smoke && frames == 1 && panel.destination.empty())
                 std::cerr << "ERROR::Missing entrance direction\n";
             if (c.collected && !state.escaped) hints.progress = "[B]  查看背包";
+            if (state.inBasement && !state.complete && repair.ui.place && !overlay.danger()) {
+                const auto& a=*repair.ui.place;
+                panel.help=repair.ui.help;
+                if (!repair.ui.action.empty()) hints.interaction=repair.ui.action;
+                else {
+                    panel.destination=std::string(a.room)+"  ·  "+a.label;
+                    panel.distance=repair.ui.distance;
+                    const float x=a.p.x-pos.x,z=a.p.z-pos.z;
+                    panel.angle=std::atan2(front.x*z-front.z*x,front.x*x+front.z*z);
+                    if(panel.distance<3.2f && a.p.y<pos.y-.55f)panel.help+="  向下看。";
+                }
+            }
+            if (!memories.subtitle.empty() && !overlay.danger()) {
+                hints.notice=memories.subtitle;
+                hints.opacity=1.f;
+            }
         }
         hud->drawFrame(hints,panel,overlay,dt,SCR_WIDTH,SCR_HEIGHT);
     }
@@ -757,10 +923,39 @@ int main(int argc, char** argv)
     std::filesystem::current_path(std::filesystem::absolute(argv[0]).parent_path());
     const bool smoke=argc>1 && std::string(argv[1])=="--smoke-test";
     const bool replay=argc>1 && std::string(argv[1])=="--haunt-playtest";
+    const bool checkUI=argc>1 && std::string(argv[1])=="--story-ui-test";
+    if (argc==1 || checkUI) {
+        try {
+            story::Host host(checkUI);
+            int run=0;
+            while (host.waitForPlay()) {
+                try {
+                    gameEngine engine;
+                    ExampleGame game;
+                    game.storyUI=&host;
+                    if (checkUI) game.storyTest=++run;
+                    engine.active(game);
+                    break;
+                } catch (const story::ReturnToMenu&) {
+                    // A scene transition releases all gameplay objects before starting a new scene.
+                }
+            }
+            if (checkUI) {
+                if (!host.passed() || run!=2) return 1;
+                std::cout<<"PASS: native story UI, pause, restore and three endings"<<std::endl;
+            }
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr<<"ERROR::"<<error.what()<<std::endl;
+            return 1;
+        }
+    }
     if ((smoke || replay) && glfwInit()) glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);
     gameEngine engine;
     ExampleGame game;
     game.smoke=smoke;
+    game.testClues=smoke && argc>2 && std::string(argv[2])=="--clues";
+    game.testRepairs=smoke && argc>2 && std::string(argv[2])=="--repairs";
     game.replay=replay;
     engine.active(game);
     return game.test && game.test->failed ? 1 : 0;

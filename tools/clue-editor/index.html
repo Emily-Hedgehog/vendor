@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src blob: data:; worker-src blob:">
+<title>旧宅 · 线索编辑器</title>
+<link href="style.css" rel="stylesheet"><link href="repairs.css" rel="stylesheet"></head>
+<body>
+<header>
+<div class="brand"><span data-i="logo"></span>线索编辑器</div>
+<span class="path">旧宅　/　场景道具</span><span class="pill" id="state">初始配置</span>
+<span class="space"></span>
+<button id="undo" title="撤销 Ctrl+Z" data-i="undo"></button><button id="redo" title="重做 Ctrl+Y" data-i="redo"></button><i></i>
+<button id="open" data-i="folder">打开工程</button>
+<button id="save" data-i="save">保存工程</button>
+<button class="primary" id="export" data-i="box">导出游戏包</button>
+</header>
+<main>
+<aside class="tree">
+<div class="line"><h2>线索库</h2><span class="pill" id="count"></span><span class="space"></span><button id="add" data-i="plus" title="新增线索">新增</button></div>
+<label class="search" data-i="search"><input id="query" placeholder="搜索名称、编号或房间" autocomplete="off"></label>
+<button id="repairJump" data-i="memory_clue">第二章 · 异常修复</button><div id="list"></div>
+<div class="foot"><button id="rules" data-i="settings">章节解锁条件</button></div>
+</aside>
+<section class="work">
+<div class="bar"><div class="seg"><button id="flat" data-i="image" class="on">物品预览</button><button id="spatial" data-i="cube">3D 场景</button></div><span class="space"></span><button id="inspectScene" hidden>3D 定位</button><button id="listenGame" title="选择游戏的 repair-events.txt 文件联动播放" data-i="memory_clue" hidden>联动播放</button><button id="play" data-i="eye">玩家视角</button></div>
+<div id="stage">
+<div id="bench" hidden></div><div id="photo"><div id="display"><div id="frame"><img id="picture" draggable="false" alt="线索预览"></div><small id="legend"></small></div></div>
+<div id="three" hidden></div>
+<div class="seg floating" id="states"><button id="normal" class="on">正常</button><button id="alt">异常</button></div>
+<div class="seg floating" id="gizmo" hidden><button id="translate">移动</button><button id="rotate">旋转</button><button id="scale">缩放</button></div>
+<div id="scaleTools" class="floating"><button id="minus" data-i="minus" title="缩小"></button><button id="zoom">100%</button><button id="plus" data-i="plus" title="放大"></button><i></i><button id="fit" data-i="focus" title="适应画布"></button></div>
+<div id="sceneTools" class="floating" hidden><button id="glb" data-i="folder">载入老宅 GLB</button><button id="locate" data-i="focus">定位</button></div>
+</div>
+<div class="caption"><div class="line"><h2 id="title"></h2><span class="pill" id="room"></span></div><p id="text"></p><small id="sceneNote"></small></div>
+</section>
+<aside class="inspector">
+<div class="bar tabs"><button id="properties" class="on">线索属性</button><button id="repairTab" hidden>异常修复</button><button id="transform">场景变换</button></div>
+<div id="fields"></div>
+<div class="foot"><button id="duplicate" data-i="copy">复制线索</button><span class="space"></span><button id="delete" data-i="trash">删除</button></div>
+</aside>
+</main>
+<footer><span id="check"></span><span class="space"></span><span id="status"></span><i></i><button id="help" data-i="help">使用说明</button></footer>
+<input type="file" hidden id="imageInput" accept="image/png,image/jpeg,image/webp">
+<input type="file" hidden id="fileInput" accept=".json">
+<input type="file" hidden id="modelInput" accept=".glb">
+<input type="file" hidden id="wavFile" accept=".wav,audio/wav"><dialog id="dialog"></dialog><div id="toast" role="status"></div>
+<script src="vendor.min.js"></script><script src="seed.js"></script><script src="repair-data.js"></script><script src="repair-config.js"></script><script src="project.js"></script><script src="scene.js"></script><script src="editor.js"></script>
+<script src="repairs.js"></script><script src="actions.js"></script></body></html>

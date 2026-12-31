@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "taskRequiredAnomalies": [
+    "breaker",
+    "music_box",
+    "phone_ringing",
+    "photo_changed",
+    "clock_stopped",
+    "furniture_shift",
+    "radio_auto",
+    "vent_scream",
+    "storage_locked",
+    "emergency_call",
+    "confession_tape"
+  ],
+  "anomalies": [
+    {
+      "id": "breaker",
+      "name": "隔离开关",
+      "category": "environmental",
+      "description": "触点烧坏",
+      "rewardItemId": "sound_rainy_argument",
+      "trigger": {
+        "requires": [],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Furn_Electrical_MeterBank_258",
+          "action": "collect_part",
+          "key": "保险丝",
+          "hint": "电表箱里还有一枚保险丝。"
+        },
+        {
+          "id": "BSMT_Furn_Electrical_Disconnect_259",
+          "action": "install_part",
+          "key": "保险丝",
+          "value": 2,
+          "hint": "装上保险丝，修好隔离开关。",
+          "requires": [
+            "BSMT_Furn_Electrical_MeterBank_258"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "music_box",
+      "name": "托盘上的纸箱",
+      "category": "environmental",
+      "description": "纸箱震颤",
+      "rewardItemId": "clue_music_box",
+      "trigger": {
+        "requires": [],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Pallet_Boxes_291",
+          "action": "place_object",
+          "key": "BSMT_Prop_Main_Pallet_Boxes_291",
+          "value": 2,
+          "hint": "沿着破口压紧纸箱，直到里面不再发响。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "phone_ringing",
+      "name": "靠墙油桶",
+      "category": "environmental",
+      "description": "桶盖卡死",
+      "rewardItemId": "sound_unanswered_phone",
+      "trigger": {
+        "requires": [],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Workshop_Drum_277",
+          "action": "unlock_code",
+          "key": "0317",
+          "value": 0,
+          "hint": "桶沿刻了四个数字 0317。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "photo_changed",
+      "name": "靠墙爬梯",
+      "category": "environmental",
+      "description": "横杆松动",
+      "rewardItemId": "sound_dragging",
+      "trigger": {
+        "requires": [],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Ladder_281",
+          "action": "place_object",
+          "key": "BSMT_Prop_Main_Ladder_281",
+          "value": 2,
+          "hint": "扶正梯子，拧紧松动的横杆。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "clock_stopped",
+      "name": "漏水的铁桶",
+      "category": "environmental",
+      "description": "铁桶漏水",
+      "rewardItemId": "clue_stopped_clock",
+      "trigger": {
+        "requires": [],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Bucket_Leak_284",
+          "action": "place_object",
+          "key": "BSMT_Prop_Main_Bucket_Leak_284",
+          "value": 2,
+          "hint": "压住裂缝，等滴水声停下。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "furniture_shift",
+      "name": "旧木椅",
+      "category": "environmental",
+      "description": "椅背松脱",
+      "rewardItemId": "sound_glass_break",
+      "trigger": {
+        "requires": [
+          "breaker"
+        ],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Tarp_287",
+          "action": "collect_part",
+          "key": "螺丝",
+          "hint": "蓝色篷布下有备用螺丝。"
+        },
+        {
+          "id": "BSMT_Prop_Main_BrokenChair_283",
+          "action": "install_part",
+          "key": "螺丝",
+          "value": 2,
+          "hint": "装上螺丝，修好旧木椅。",
+          "requires": [
+            "BSMT_Prop_Main_Tarp_287"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radio_auto",
+      "name": "电表箱",
+      "category": "environmental",
+      "description": "表盘乱跳",
+      "rewardItemId": "sound_reversed_lullaby",
+      "trigger": {
+        "requires": [
+          "breaker"
+        ],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Furn_Electrical_MeterBank_258",
+          "action": "unlock_code",
+          "key": "1037",
+          "value": 0,
+          "hint": "电表上最后一次读数是 1037。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "vent_scream",
+      "name": "金属货架",
+      "category": "environmental",
+      "description": "货架震颤",
+      "rewardItemId": "sound_scream_cut",
+      "trigger": {
+        "requires": [
+          "breaker",
+          "photo_changed"
+        ],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Furn_Workshop_Shelf_257",
+          "action": "place_object",
+          "key": "BSMT_Furn_Workshop_Shelf_257",
+          "value": 2,
+          "hint": "把松脱的层板压回凹槽。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "storage_locked",
+      "name": "蓝色箱子",
+      "category": "environmental",
+      "description": "箱盖上锁",
+      "rewardItemId": "sound_locked_outside",
+      "trigger": {
+        "requires": [
+          "breaker",
+          "furniture_shift"
+        ],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Storage_Crates_275",
+          "action": "unlock_code",
+          "key": "4726",
+          "value": 0,
+          "hint": "箱锁刻着 4、72、6，依次连起来。",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "emergency_call",
+      "name": "断腿木椅",
+      "category": "environmental",
+      "description": "椅腿断裂",
+      "rewardItemId": "sound_emergency_dial",
+      "trigger": {
+        "requires": [
+          "phone_ringing",
+          "radio_auto"
+        ],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Storage_Mattress_273",
+          "action": "collect_part",
+          "key": "木条",
+          "hint": "在旧床垫边寻找短木条。"
+        },
+        {
+          "id": "BSMT_Prop_Storage_BrokenChair_276",
+          "action": "install_part",
+          "key": "木条",
+          "value": 2,
+          "hint": "装上木条，修好断腿木椅。",
+          "requires": [
+            "BSMT_Prop_Storage_Mattress_273"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "confession_tape",
+      "name": "旧皮箱",
+      "category": "environmental",
+      "description": "皮箱内有响动",
+      "rewardItemId": "sound_confession_tape",
+      "trigger": {
+        "requires": [
+          "breaker",
+          "music_box",
+          "phone_ringing",
+          "photo_changed",
+          "clock_stopped",
+          "furniture_shift",
+          "radio_auto",
+          "vent_scream",
+          "storage_locked",
+          "emergency_call"
+        ],
+        "minimumResolved": 0
+      },
+      "steps": [
+        {
+          "id": "BSMT_Prop_Storage_Pile_B_289",
+          "action": "collect_part",
+          "key": "磁带",
+          "hint": "在成堆的杂物里找到磁带，装回皮箱里的机器。"
+        },
+        {
+          "id": "BSMT_Prop_Storage_Trunk_274",
+          "action": "install_part",
+          "key": "磁带",
+          "value": 2,
+          "hint": "装上磁带，修好旧皮箱。",
+          "requires": [
+            "BSMT_Prop_Storage_Pile_B_289"
+          ]
+        }
+      ]
+    }
+  ]
+}

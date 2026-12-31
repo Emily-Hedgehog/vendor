@@ -86,6 +86,7 @@ private:
     }
 public:
     explicit Session(gameEngine& e):engine(e) {}
+    void restorePhoto(bool owned) { oldPhoto=owned; }
     int chapterNumber() const { return stage; }
     bool blocksMonologue() const {
         return paused || ai.state==State::Dead || ai.state==State::Chase ||
@@ -148,9 +149,9 @@ public:
         return true;
     }
 
-    void update() {
-        apply([&](int key){ return engine.getKeyPressedThisMoment(key); },
-              [&](int key){ return engine.getKeyPressed(key); },engine.getDeltaTime());
+    void update(bool allowPickup=true, bool defaultPhoto=true) {
+        apply([&](int key){ return (key!=GLFW_KEY_Q || allowPickup) && engine.getKeyPressedThisMoment(key); },
+              [&](int key){ return (key!=GLFW_KEY_Q || defaultPhoto) && engine.getKeyPressed(key); },engine.getDeltaTime());
     }
 private:
     template<class Pressed,class Held>
