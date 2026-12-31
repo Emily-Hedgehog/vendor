@@ -128,7 +128,7 @@ private:
     static constexpr ImU32 ash = IM_COL32(218,215,201,255);
     static constexpr ImU32 copper = IM_COL32(239,183,117,255);
     static constexpr ImU32 vermilion = IM_COL32(255,133,101,255);
-    static constexpr ImU32 clear = IM_COL32(9,8,6,0);
+    static constexpr ImU32 clear = IM_COL32(3,3,3,0);
 
     static ImU32 tint(ImU32 c, float opacity)
     {
@@ -154,7 +154,7 @@ private:
         return extent.y;
     }
 
-    // Feather into the scene on all sides, including over bright windows.
+    // Feather black over the scene to preserve its hue and black level.
     void shade(float x,float y,float rx,float ry,float opacity=1)
     {
         auto* atlas=ImGui::GetIO().Fonts;
@@ -162,7 +162,7 @@ private:
         if (mask==ImFontAtlasRectId_Invalid || !atlas->GetCustomRect(mask,&rect)) return;
         const float dx=rx*1.4f+165, dy=ry*1.4f+105;
         canvas->AddImage(atlas->TexRef,{x-dx,y-dy},{x+dx,y+dy},
-                         rect.uv0,rect.uv1,tint(clear,.75f*opacity));
+                         rect.uv0,rect.uv1,tint(IM_COL32(0,0,0,0),.50f*opacity));
     }
 
     // A short piece of exposed film, with a break between negatives.
