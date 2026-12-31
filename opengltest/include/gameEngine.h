@@ -376,8 +376,22 @@ class gameEngine
     bool highQuality = false;
     int fps = 0;
 
+    //加载用
+    unsigned int loadingFBO;
+    GLFWwindow* loadingWindow = nullptr;
+    std::thread loadingThread;
+    std::atomic<bool>is_loading = false;
+    int loadingWidth,loadingHeight;
     ~gameEngine()
     {
+        is_loading.store(true,std::memory_order_relaxed);
+        if (loadingThread.joinable())
+            loadingThread.join();
+        if (loadingWindow)
+        {
+            glfwDestroyWindow(loadingWindow);
+            loadingWindow = nullptr;
+        }
         loader.reset();
         glDeleteVertexArrays(1, &emptyVAO);
         if (instance == this)
@@ -396,7 +410,7 @@ class gameEngine
         shader->setFloat("spotLight.constant", 1.0f);
         shader->setFloat("spotLight.linear", 0.09f);
         shader->setFloat("spotLight.quadratic", 0.032f);
-        shader->setFloat("amblightIntensity", 0.003f);
+        shader->setFloat("amblightIntensity", 0.03f);
         shader->setVec3("lightIntensity", 1.5f,1.5f,1.5f);
         shader->setFloat(
             "spotLight.cutOff",
@@ -413,7 +427,7 @@ class gameEngine
         lightShader->setFloat("spotLight.constant", 1.0f);
         lightShader->setFloat("spotLight.linear", 0.09f);
         lightShader->setFloat("spotLight.quadratic", 0.032f);
-        lightShader->setFloat("amblightIntensity", 0.003f);
+        lightShader->setFloat("amblightIntensity", 0.3f);
         lightShader->setVec3("lightIntensity", 15.0f,15.0f,15.0f);
         lightShader->setFloat(
             "spotLight.cutOff",
@@ -462,6 +476,7 @@ class gameEngine
             throw;
         }
 
+
         #ifndef CAMERA_P
         
         glfwMakeContextCurrent(window);
@@ -487,6 +502,77 @@ class gameEngine
             throw;
         }
 
+        initloadingFBO();
+        glfwHideWindow(pwindow);
+        loadingWindow = glfwCreateWindow(
+            scr_width,
+            scr_height,
+            "Loading",
+            NULL,
+            pwindow
+        );
+        if (loadingWindow == NULL)
+        {
+            std::cout << "Failed to create loading window" << std::endl;
+            throw;
+        }
+
+        loadingThread = std::thread(
+            [loadingWindow = loadingWindow,
+            width = loadingWidth,
+            height = loadingHeight,
+            &is_loading = is_loading,
+            loadingFBO = loadingFBO
+            ]()mutable
+        {
+            glfwMakeContextCurrent(loadingWindow);
+            if (!gladLoadGL((glfwGetProcAddress)))
+            {
+                std::cerr << "Failed to initialize loading window GL" << std::endl;
+                glfwMakeContextCurrent(NULL);
+                return;
+            }
+            glfwSetInputMode(loadingWindow, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+            glfwSwapInterval(1);
+
+            width = width <= SCR_WIDTH ? width : SCR_WIDTH;
+            height = height <= SCR_HEIGHT ? height : SCR_HEIGHT;
+            auto dstX0 = (SCR_WIDTH - width) / 2;
+            auto dstX1 = dstX0 + width;
+            auto dstY0 = (SCR_HEIGHT - height) / 2;
+            auto dstY1 = dstY0 + height;
+            
+            Shader textShader_L("glsl/text.vs","glsl/text.fs");
+            textRender textRender_L;
+            glm::mat4 projection = glm::ortho(0.0f, (float)SCR_WIDTH, 0.0f, (float)SCR_HEIGHT);
+            textShader_L.use();
+            textShader_L.setMat4("projection", projection);
+            textShader_L.setInt("text", 0);
+            while (!glfwWindowShouldClose(loadingWindow) &&
+                   !is_loading.load(std::memory_order_relaxed))
+            {
+                glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, loadingFBO);
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+                glBlitFramebuffer(
+                    0, 0, width, height,
+                    dstX0, dstY0, dstX1, dstY1,
+                    GL_COLOR_BUFFER_BIT,
+                    GL_NEAREST
+                );
+                
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glDisable(GL_DEPTH_TEST);
+                textRender_L.render(textShader_L, "Powered by", glm::vec3(1.0f,1.0f,1.0f), 1025, 300, 1.0f);
+                textRender_L.render(textShader_L, "UnRIO-Engine", glm::vec3(1.0f,1.0f,1.0f), 1280, 300, 2.0f);
+                glfwSwapBuffers(loadingWindow);
+            }
+
+            glfwMakeContextCurrent(NULL);
+        });
+
+        glfwMakeContextCurrent(pwindow);
+
         skyshader = std::make_unique<Shader>(
             "glsl/skybox.vs",
             "glsl/skybox.fs"
@@ -494,10 +580,6 @@ class gameEngine
         shader = std::make_unique<Shader>(
             "glsl/load_cube.vs",
             "glsl/load_cube.fs"
-        );
-        textshader = std::make_unique<Shader>(
-            "glsl/text.vs",
-            "glsl/text.fs"
         );
         crossShader = std::make_unique<Shader>(
             "glsl/cross.vs",
@@ -521,13 +603,20 @@ class gameEngine
             "glsl/light_cube_for_defer.fs"
         );
 
+        //提前初始化textShader
+        textshader = std::make_unique<Shader>(
+            "glsl/text.vs",
+            "glsl/text.fs"
+        );
+        textrender = std::make_unique<textRender>();
+
         initSceneFBO();
 
         //天空盒和文字渲染初始化
         skyboxVAO = loadSkyBox();
         textureId = loadSkyboxTexture(skyboxpaths);
         glGenVertexArrays(1, &emptyVAO);
-        textrender = std::make_unique<textRender>();
+        
         
         staticShaderConfig();
     }
@@ -570,7 +659,18 @@ class gameEngine
         ghost = std::make_unique<Ghost>();
         game.onStart(*this);
         loader->bindPhotoTexture("Ghost", Scenephoto);
-        //loader->loadPhotoTexture("", "skybox/front.png");
+        loader->loadPhotoTexture("", "skybox/front.png");
+        is_loading.store(true,std::memory_order_relaxed);
+        loadingThread.join();
+        glfwDestroyWindow(loadingWindow);
+        loadingWindow = nullptr;
+        glfwMakeContextCurrent(window);
+        glfwShowWindow(window);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
+        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        glfwSwapBuffers(window);
         while (!glfwWindowShouldClose(window))
         {
             //Time record
@@ -892,4 +992,76 @@ class gameEngine
         glBindTexture(GL_TEXTURE_2D, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
+
+    void initloadingFBO()
+    {
+        glGenFramebuffers(1,&loadingFBO);
+        glBindFramebuffer(GL_FRAMEBUFFER,loadingFBO);
+        unsigned int textureID;
+        glGenTextures(1,&textureID);
+        glBindTexture(GL_TEXTURE_2D,textureID);
+                glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA8,
+            SCR_WIDTH, SCR_HEIGHT,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            nullptr
+        );
+
+        // 纹理参数
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+         stbi_set_flip_vertically_on_load(true);
+         int nrChannels;
+        unsigned char *data = stbi_load("loading.png", &loadingWidth, &loadingHeight, &nrChannels, 0);
+        int format;
+        if (nrChannels == 1)
+            format = GL_RED;
+        else if (nrChannels == 3)
+            format = GL_RGB;
+        else if (nrChannels == 4)
+            format = GL_RGBA;
+        else
+        {
+            std::cerr << "Unsupported image format!" << std::endl;
+            stbi_image_free(data);
+            return;
+        }
+
+        if (data)
+            glTexImage2D(GL_TEXTURE_2D, 0, format, loadingWidth, loadingHeight, 0, format, GL_UNSIGNED_BYTE, data);
+
+        if (loadingWidth > SCR_WIDTH || loadingHeight > SCR_HEIGHT)
+            std::cout<<"Warning: "<<loadingWidth<<" x "<<loadingHeight<<" overtake the default screen"<<std::endl;
+
+        glGenerateMipmap(GL_TEXTURE_2D);
+        stbi_set_flip_vertically_on_load(false);
+        stbi_image_free(data);
+
+        // 将颜色纹理绑定到 FBO 的颜色附件
+        glFramebufferTexture2D(
+            GL_FRAMEBUFFER,
+            GL_COLOR_ATTACHMENT0,
+            GL_TEXTURE_2D,
+            textureID,
+            0
+        );
+
+        // 检查 FBO
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        {
+            std::cerr << "Scene FBO is incomplete!" << std::endl;
+        }
+
+        // 解绑
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }   
 };

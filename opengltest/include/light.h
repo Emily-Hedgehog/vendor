@@ -305,7 +305,7 @@ class lights
     void add(const Node& node)
     {
         if (controller.find(node.name) == controller.end())return;
-        auto lightPos = glm::vec3(node.modelMatrix[3].x,node.modelMatrix[3].y-1.0f,node.modelMatrix[3].z);
+        auto lightPos = glm::vec3(node.modelMatrix[3].x,node.modelMatrix[3].y-0.1f,node.modelMatrix[3].z);
         std::cout<<node.name<<" "<<lightPos.x<<" "<<lightPos.y<<" "<<lightPos.z<<std::endl;
         controller[node.name].first.lightPos = lightPos;
         sorter.emplace_back(node.name,lightPos);

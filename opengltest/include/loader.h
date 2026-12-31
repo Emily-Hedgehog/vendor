@@ -35,7 +35,12 @@ class Loader
     }
 
     {
-        const std::string sceneConfigPath = "scene.json";
+        std::string sceneConfigPath =
+#ifdef OPENG_ASSET_DIR
+            std::string(OPENG_ASSET_DIR) + "/scene.json";
+#else
+            "scene.json";
+#endif
         Json sceneConfig = Json::parseFile(sceneConfigPath);
         const Json& configuredInteractions = sceneConfig["interacts"];
         doorMap.clear();
@@ -164,7 +169,12 @@ class Loader
         //门处理,作为试验项目
         if (doorMap.find(mynode->name) != doorMap.end())
         {
-            const std::string doorConfigPath = "doors.json";
+            std::string doorConfigPath =
+            #ifdef OPENG_ASSET_DIR
+                            std::string(OPENG_ASSET_DIR) + "/doors.json";
+            #else
+                            "doors.json";
+            #endif
             mynode->config = zzz_h_uuu::make_any<std::shared_ptr<config_v<door_config>>>(std::make_shared<door_config>(doorConfigPath.c_str(),mynode->name));
             mynode->tag = CONF_TAG::DOOR;
             //mynode->localTransform = mynode->localTransform * ptr->initialize_mode();
@@ -206,7 +216,6 @@ class Loader
             mynode->tag = CONF_TAG::SHOW;
         }
 
-
         for (unsigned int i = 0; i < node->mNumMeshes; ++i)
         {
             mynode->hasIndices = true;
@@ -235,6 +244,17 @@ class Loader
     {
         for (auto& child : rootnode->children)//只更新带有变换矩阵的结点的子结点
         {
+            // if (child->name == "ARCH_Shaft_South_63")
+            // {
+            //     for (int i = 0; i < 4; i++)
+            //     {
+            //         for (int j = 0; j < 4; j++)
+            //         {
+            //             std::cout << child->modelMatrix[i][j] << " ";
+            //         }
+            //         std::cout << std::endl;
+            //     }
+            // }
             if (child->tag == CONF_TAG::DOOR)
             {
                 child->modelMatrix = rootnode->modelMatrix * child->localTransform ;
