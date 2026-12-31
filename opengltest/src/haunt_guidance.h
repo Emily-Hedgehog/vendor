@@ -13,6 +13,7 @@ struct Overlay {
     direction::Encounter encounter = direction::Encounter::None;
     std::string status, subtitle, title, action;
     bool death = false;
+    unsigned photoNumber = 0;
 
     bool suspended() const { return encounter == direction::Encounter::Suspended; }
     bool danger() const { return encounter == direction::Encounter::Chase; }

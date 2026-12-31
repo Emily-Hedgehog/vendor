@@ -18,6 +18,8 @@ class Session {
     bool paused=false, oldPhoto=false, basement=false, showStatus=true;
     bool powerFound=false, sacrifice=false;
     bool legacyHud=true;
+    unsigned photoCount=0;
+    bool reviewing=false;
     int stage=0;
     Controller ai{std::random_device{}()};
 
@@ -60,6 +62,7 @@ public:
         engine.ghostShader->use();
         engine.ghostShader->setMat4("view",glm::translate(glm::mat4(1.f),glm::vec3(0,0,200)));
         engine.takePhotoNow();
+        ++photoCount;
     }
 private:
     void hud() {
@@ -156,6 +159,7 @@ public:
 private:
     template<class Pressed,class Held>
     void apply(Pressed pressed,Held held,double dt) {
+        reviewing=false;
         auto pos=engine.getPos();
         Frame f;
         f.player={pos.x,pos.z};
@@ -218,7 +222,10 @@ private:
         }
         if (held(GLFW_KEY_Q) && target && *target=="PROP_Corridor_Photo_3_147")
             engine.changeStateofSubWindow("",true);
-        if (held(GLFW_KEY_TAB)) engine.changeStateofSubWindow("Ghost",true);
+        if (held(GLFW_KEY_TAB) && photoCount) {
+            reviewing=true;
+            engine.changeStateofSubWindow("Ghost",true);
+        }
 
         bool downstairs=pos.y<-0.8f;
         // Cross the lower landing, not just the height threshold on the stairs.

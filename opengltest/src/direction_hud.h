@@ -87,7 +87,8 @@ public:
         canvas = ImGui::GetForegroundDrawList();
         w = width;
         h = height;
-        if (overlay.suspended()) intermission(overlay);
+        if (overlay.photoNumber) photoPrint(overlay.photoNumber);
+        else if (overlay.suspended()) intermission(overlay);
         else if (overlay.danger()) danger(overlay.title, hints.interaction);
         else {
             if (!panel.chapter.empty()) objective(panel, hints.progress);
@@ -163,6 +164,30 @@ private:
         const float dx=rx*1.4f+165, dy=ry*1.4f+105;
         canvas->AddImage(atlas->TexRef,{x-dx,y-dy},{x+dx,y+dy},
                          rect.uv0,rect.uv1,tint(IM_COL32(0,0,0,0),.50f*opacity));
+    }
+
+    // The engine blits the unscaled photograph over the centre after the HUD.
+    void photoPrint(unsigned number)
+    {
+        const float x = (w - PHOTO_WIDTH) * .5f, y = (h - PHOTO_HEIGHT) * .5f;
+        const float right = w - x, bottom = h - y;
+        const float rim = 22, foot = 54;
+        const ImVec2 a{x-rim,y-rim}, b{right+rim,bottom+foot};
+        canvas->AddRectFilled({0,0},{w,h},IM_COL32(5,4,3,183));
+        for (int i=12;i>0;--i)
+            canvas->AddRectFilled({a.x-i,a.y-i+5},{b.x+i,b.y+i+5},IM_COL32(0,0,0,15),3);
+        const auto light=IM_COL32(246,241,225,255), dark=IM_COL32(220,211,192,255);
+        canvas->AddRectFilledMultiColor(a,b,light,IM_COL32(237,231,216,255),dark,light);
+        canvas->AddRect(a,b,IM_COL32(255,251,240,160));
+        canvas->AddRectFilled({x-2,y-2},{right+2,bottom+2},IM_COL32(58,52,43,255));
+
+        // Small print number on the paper, outside the exposed image.
+        char stamp[32];
+        std::snprintf(stamp,sizeof(stamp),"No.  %03u",number);
+        const auto ink=IM_COL32(94,73,54,220);
+        const float left=right-measure(body,21,stamp).x;
+        canvas->AddText(body,21,{left,bottom+16},ink,stamp);
+        canvas->AddTriangleFilled({left-24,bottom+21},{left-24,bottom+33},{left-14,bottom+27},ink);
     }
 
     // A short piece of exposed film, with a break between negatives.
