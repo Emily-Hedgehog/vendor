@@ -77,7 +77,10 @@ int main(int argc,char** argv){
         if(game.state(d.id)->status==AnomalyStatus::Resolved){
             assert(inventory.inventory().contains(d.rewardItemId));
             const auto* info=inventory.catalog().find(d.rewardItemId);
-            voice.play(*info);assert(!voice.subtitle.empty());voice.stop();
+            voice.play(*info);assert(!voice.subtitle.empty());
+            for(int t=0;t<125;++t)voice.tick(.1f);
+            assert(voice.subtitle.empty());
+            voice.stop();voice.stop();
             ++completed;
         }
         assert(int(game.resolvedCount())==completed);

@@ -6,13 +6,50 @@ const desktop = location.origin==='https://oldhouse.example' && window.chrome?.w
  const post=message=>bridge.postMessage(message);
  const safe=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const assets='https://assets.example/';
- let audio=null, live=false;
- function stop(){if(audio){audio.pause();audio=null}}
- function play(id){
+ const recordings=new Map(), verified=new Set();
+ let audio=null, live=false, request=0;
+ function preload(id){
+   const track=new Audio();
+   track.preload='auto';
+   track.src=assets+'audio/'+id+'.wav';
+   if(test)track.volume=0.001;
+   recordings.set(id,track);
+   track.load();
+   return track
+ }
+ function stop(){
+   ++request;
+   if(audio){audio.pause();audio=null}
+ }
+ async function play(id,automatic=false){
    stop();
    if(!Sound.enabled)return notify('剧情界面声音已关闭。');
-   audio=new Audio(assets+'audio/'+id+'.wav');
-   audio.play().catch(e=>{if(e.name!=='AbortError')notify('没有可播放的本地录音，请查看转写。')})
+   const token=request;
+   let track=recordings.get(id);
+   if(!track || track.error)track=preload(id);
+   audio=track;
+   try{
+     if(track.currentTime)track.currentTime=0;
+     await track.play();
+     if(!test || !automatic || token!==request)return;
+     // A successful load alone does not establish that the hidden player advanced.
+     if(verified.has(id) || !live || track.muted || !track.volume)throw Error('Unexpected autoplay '+id);
+     await new Promise((ok,fail)=>{
+       function check(){
+         if(track.currentTime>0 || track.ended){cleanup();ok()}
+       }
+       function cleanup(){clearTimeout(timer);track.removeEventListener('timeupdate',check)}
+       const timer=setTimeout(()=>{cleanup();fail(Error('No playback progress '+id))},6000);
+       track.addEventListener('timeupdate',check);
+       check()
+     });
+     verified.add(id);
+     post('playing:'+JSON.stringify(id))
+   }catch(e){
+     if(token!==request)return;
+     if(test)post('error:'+id+' '+e.message);
+     else notify('无法播放本地录音，请查看转写。')
+   }
  }
  function item(k,sound,action,visual){
    const image=sound?visual:'<img class="evidence" alt="" src="'+assets+'clue_'+k+'.png">';
@@ -31,6 +68,8 @@ const desktop = location.origin==='https://oldhouse.example' && window.chrome?.w
       steps:a.steps,need:a.trigger.requires,reward:id(a.rewardItemId)
    }]));
    S=createStory(C);
+   // Warm the actual reward recordings during the menu, before the 3D window takes focus.
+   for(const task of Object.values(C.tasks))preload(task.reward);
  }
  function enter(){
    const resume=live;
@@ -42,7 +81,7 @@ const desktop = location.origin==='https://oldhouse.example' && window.chrome?.w
    const {op,state}=data;
    if(op==='recording'){
      if(!state)stop();
-     else if(Sound.enabled && Object.hasOwn(C.items,state))play(state);
+     else if(live && Sound.enabled && recordings.has(state))play(state,true);
      return
    }
    if(op==='config'){
@@ -96,17 +135,14 @@ const desktop = location.origin==='https://oldhouse.example' && window.chrome?.w
       click('close');
       if(!s.memories.length || !Object.keys(s.steps).some(k=>!S.done(s,k)))throw Error('Missing partial repair');
       click('view:'+s.memories[0]);click('play:'+s.memories[0]);
-      audio.muted=true;
-      await new Promise((ok,fail)=>{
-        audio.onloadedmetadata=ok;
-        audio.onerror=()=>fail(Error('Audio asset'));
-      });
-      if(!(audio.duration>0))throw Error('Empty recording');
+      await audio.play();
+      if(!(audio.duration>0) || audio.paused)throw Error('Manual replay failed');
       click('close');click('close');click('close')
    }else if(op==='lost'){
       if(!S.unlock(s) || !load('manual') || !load('auto'))throw Error('Inventory mismatch');
       checkEnding('lost','retry')
    }else if(op==='finish'){
+      if(verified.size!==11 || !s.memories.every(id=>verified.has(id)))throw Error('Missing autoplay');
       if(s.memories.length!==11 || load('auto')?.chapter!==3)throw Error('Missing rewards');
       click('reward');click('stay');click('accept');checkEnding('stayed','retry');
       click('exit');click('exit');click('break');click('break');click('break');click('wall');

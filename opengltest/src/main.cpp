@@ -131,6 +131,8 @@ public:
         if (storyUI) {
             if (storyUI->leaving()) throw story::ReturnToMenu{};
             if (storyUI->paused()) return;
+            // Let the test wait for the real playback clock without blocking the message pump.
+            if (storyTest && storyUI->awaitingPlaybackTest()) return;
             if (storyTest) ++storyFrame;
             if ((engine.getKeyPressedThisMoment(GLFW_KEY_P) && !overlay.death) ||
                 (storyTest==1 && storyFrame==2)) {
@@ -187,7 +189,8 @@ public:
             if (storyTest==1 && storyFrame==1) verifyMission(engine,true);
             if (storyTest==2 && storyFrame==2) {
                 verifyMission(engine);
-                if (!basement->escaped()) throw std::runtime_error("Story test: progress restore failed");
+                if (!storyUI->awaitingPlaybackTest() && !basement->escaped())
+                    throw std::runtime_error("Story test: progress restore failed");
             }
             // Only serialize on inventory, puzzle or chapter events.
             const bool lost=(overlay.death && basement->entered() && isBasementRoom(engine.getCamPos()))
@@ -606,6 +609,14 @@ public:
             if (!step || !basement->perform({def->id, step->action, step->key, step->value}).progressed()) {
                 std::cerr << "ERROR::Basement objective stalled\n";
                 return;
+            }
+            if (storyTest) {
+                // Use the ordinary AnomalyResolved handler for each individual repair.
+                drainEvents();
+                if (storyUI->awaitingPlaybackTest()) {
+                    --storyFrame;
+                    return;
+                }
             }
             if (pauseAfterPart && step->action==repairs::Type::CollectPart) return;
         }
