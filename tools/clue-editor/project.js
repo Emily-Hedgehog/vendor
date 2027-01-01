@@ -10,10 +10,26 @@ function initialProject(){
   const c=SEED.catalog;
   return attachRepairs({format:'clues/1',capacity:c.inventoryCapacity,minimum:c.basementRule.minimumGrowthCollected,
     items:c.items.map(raw=>{
-      const node=Object.keys(slots).find(k=>slots[k].item===raw.id)||'';
-      return {...raw,node,trs:[...(slots[node]?.trs||blank)],pickup:true,zoom:true,
-        required:c.basementRule.requiredItemIds.includes(raw.id),normal:'',alt:'',trigger:0};
+      const {node,trs,pickup,zoom,normal,alt,trigger}=SEED.bindings[raw.id];
+      return {...raw,node,trs:[...trs],pickup,zoom,normal,alt,trigger,
+        required:c.basementRule.requiredItemIds.includes(raw.id)};
     })});
+}
+// References keep undo snapshots small. Only built-in files may use a relative URL.
+const pictures=new Set(Object.values(SEED.bindings).flatMap(b=>[b.normal,b.alt]).filter(Boolean));
+const recordings=new Set(Object.values(defaults).map(r=>r.wav).filter(Boolean));
+function embeddedProject(project){
+  const embed=url=>{
+    if(!url||url.startsWith('data:'))return url;
+    const data=globalThis.clueMedia?.[url];
+    if(!data)throw Error('缺少内置资源，请通过「启动线索编辑器.cmd」重新载入。');
+    return data;
+  };
+  return {...project,items:project.items.map(i=>{
+    const row={...i,normal:embed(i.normal),alt:embed(i.alt)};
+    if(i.repair)row.repair={...i.repair,wav:embed(i.repair.wav)};
+    return row;
+  })};
 }
 const validId=id=>typeof id==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(id);
 function readProject(p){
@@ -30,7 +46,7 @@ function readProject(p){
         (i.node&&!own(slots,i.node))||![0,1,2].includes(i.trigger)||
         !['required','pickup','zoom'].every(k=>typeof i[k]==='boolean')||
         !Array.isArray(i.trs)||i.trs.length!==9||!i.trs.every(Number.isFinite))fail();
-    for(const src of [i.normal,i.alt])if(src&&!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(src))fail();
+    for(const src of [i.normal,i.alt])if(src&&!pictures.has(src)&&!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(src))fail();
     ids.add(i.id);
   }
   if(!ids.has(anchor)||Object.keys(SEED.rewards).some(id=>!ids.has(id)))fail();
@@ -77,6 +93,7 @@ function gameFiles(p){
   readProject(p);
   const problems=issues(p);
   if(problems.length)throw Error(problems.join('\n'));
+  p=embeddedProject(p);
   const config={schemaVersion:1, inventoryCapacity:p.capacity,basementRule:{
     minimumGrowthCollected:p.minimum,requiredItemIds:p.items.filter(i=>i.required).map(i=>i.id)},items:[]};
   const dir='opengltest/resources/clues/', files={}, rows=['CLUES1 '+p.items.length];
@@ -89,9 +106,12 @@ function gameFiles(p){
       const bytes=atob(i[k].split(',')[1]);
       files[dir+asset+(k==='alt'?'_alt':'')+'.png']=Uint8Array.from(bytes,c=>c.charCodeAt(0));
     }
-    const moved=i.node&&i.trs.some((v,j)=>v!==slots[i.node].trs[j]);
-    rows.push([id,i.node||'-',+i.pickup,+i.zoom,+!!i.normal,+!!i.alt,i.trigger,moved?1:0,
-        ...matrix(i.trs).toArray().map(x=>+x.toFixed(9))].join(' '));
+    // Preserve the source matrix exactly when only text, media or rules changed.
+    const b=SEED.bindings[id];
+    const unchanged=b?.node===i.node&&i.trs.every((v,j)=>v===b.trs[j]);
+    const moved=unchanged?b.moved:Number(!!i.node&&i.trs.some((v,j)=>v!==slots[i.node].trs[j]));
+    const transform=unchanged?b.matrix:matrix(i.trs).toArray().map(x=>+x.toFixed(9)).join(' ');
+    rows.push([id,i.node||'-',+i.pickup,+i.zoom,+!!i.normal,+!!i.alt,i.trigger,moved,transform].join(' '));
   }
   files[dir+'bindings.txt']=Libs.strToU8(rows.join('\n')+'\n');
   files[dir+'catalog.json']=Libs.strToU8(JSON.stringify(config,null,2));

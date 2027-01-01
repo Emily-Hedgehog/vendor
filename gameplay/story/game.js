@@ -19,7 +19,7 @@ const btn=(action,label,cls='secondary',disabled=false)=>`<button data-act="${ac
 const numbers=['引子','第一章','第二章','第三章','第四章'];
 let wallTimer;
 let s=null,layer='',returnLayer=[],scene='',noteTimer,flashTimer,typeTimer,advance=null,tick=performance.now();
-const key=desktop?'old-house.3d.v1.':'old-house.v1.', volatile={};
+const key=desktop?'old-house.3d.v1.':'old-house.repairs.v1.', volatile={};
 function notify(text){clearTimeout(noteTimer);$('toast').textContent=text;if(text)noteTimer=setTimeout(()=>notify(''),2900)}
 function save(slot,state=s){
  const raw=JSON.stringify(state);volatile[slot]=raw;
@@ -61,7 +61,14 @@ const panel=(heading,content,extra='')=>`<div class="scrim"><section role="dialo
 const stack=(...buttons)=>'<div class="stack">'+buttons.join('')+'</div>';
 const action=(...buttons)=>'<div class="actions">'+buttons.join('')+'</div>';
 const hint=txt=>'<div class="small">'+txt+'</div>';
-const itemName=k=>C.items[k][0];
+const escapeText=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const itemName=k=>desktop?C.items[k][0]:escapeText(C.items[k][0]);
+function evidence(k,fallback){
+ const image=C.images[k];
+ if(!image)return fallback;
+ const alternate=image.trigger===0?s.chapter>=2:image.trigger===1?S.done(s,'photo_changed'):S.complete(s);
+ return '<img class="evidence" alt="" src="'+(alternate&&image.alt||image.normal)+'">';
+}
 function getTitle(c){return numbers[c]+'　/　'+S.titles[c]}
 function journal(){
  const first=s.chapter===1;
@@ -69,17 +76,17 @@ function journal(){
  const n=first?s.growth.length:s.memories.length;
  const missing=S.required.filter(k=>!s.growth.includes(k)).map(itemName);
  const tip=first?(missing.length?'至少收集 '+C.minimum+' 份。还缺必需品 '+missing.join('、')+'。':n<C.minimum?'还需收集 '+(C.minimum-n)+' 份成长资料。':'资料已齐，地下室的门开了。'):
-  (S.complete(s)?'十一段记忆都在这里了。返回出口。':'先处理可操作的异常。带锁的条目可以查看前置条件。');
+  (S.complete(s)?'声音记忆已集齐。返回出口。':'先处理可操作的异常。带锁的条目可以查看前置条件。');
  const rows=list.map(k=>{
   const owned=first?s.growth.includes(k):S.done(s,k);
   const a=C.tasks[k];
   const tag=owned?'已收录':first?(S.required.includes(k)?'必需':'拾取'):!S.ready(s,k)?'未解锁':`${S.count(s,k)} / ${a.steps.length}`;
-  return btn((first?'find:':'task:')+k,svg(first?k.split('_')[0]:'puzzle')+`<span>${first?itemName(k):a.name}</span><b>${tag}</b>`,'entry'+(owned?' received':''))
+  return btn((first?'find:':'task:')+k,svg(first?k.split('_')[0]:'puzzle')+`<span>${first?itemName(k):escapeText(a.name)}</span><b>${tag}</b>`,'entry'+(owned?' received':''))
  }).join('');
  return `<div class="left"><div class="kicker">${first?'一楼':'地下室'}　/　0${s.area+1}</div><h2>${zones[s.area][0]}</h2>
  <p>${first?'墙上和地上，都是小时候留下的东西。':'请找回你藏得最深的记忆。'}</p></div>
- <section class="panel journal"><div class="bar"><h3>${first?'成长资料':'声音记忆'}</h3><span><strong>${n}</strong> / ${first?12:11}</span></div>
- <div class="track"><i style="width:${100*n/(first?12:11)}%"></i></div>
+ <section class="panel journal"><div class="bar"><h3>${first?'成长资料':'声音记忆'}</h3><span><strong>${n}</strong> / ${first?S.growth.length:S.jobs.length}</span></div>
+ <div class="track"><i style="width:${100*n/(first?S.growth.length:S.jobs.length)}%"></i></div>
  <div class="tabs">${zones.map(([name],i)=>btn('move:'+i,name,i===s.area?'cur':'')).join('')}</div>
  ${rows}<p class="hint">${tip}</p>
  ${btn(first?'down':'escape',(first?'进入地下室':'离开地下室')+svg('arrow'),'primary',!s.distance||!(first?S.unlock(s):S.complete(s)))}</section>`
@@ -124,7 +131,7 @@ function overlay(){
  <p>Q 拾取，有异常图的线索会短暂闪现。按住 I 查看眼前物品，按 B 切换并按住查看背包线索。</p>
  <p>地下室按提示用 T 修复物品，完成后在地下室按 T 离开。</p>
  <p>3D 场景按 P 暂停或继续，Esc 退出程序。读档从老宅入口恢复线索和修复进度。右上角开关控制剧情界面声音。</p>${back}`);
- if(type==='help')return panel('操作说明',`<p>点击地点切换房间，再点物品查看和收录。成长资料至少交十份，其中三份标有“必需”。</p><p>按 K 拍照，照亮周围 30 秒。亡灵只在相片里显形。站在原地连拍会让它逼近，按 R 退开，或换房间拉开距离。</p><p>按 B 查阅物品夹，按 Esc 或 P 暂停。进度会在本机自动保存，暂停时可另存 JSON。</p>${back}`);
+ if(type==='help')return panel('操作说明',`<p>点击地点切换房间，再点物品查看和收录。至少收集 ${C.minimum} 份资料，包括全部必需品。地下室按提示取零件、长按修复或输入密码。</p><p>按 K 拍照，照亮周围 30 秒。亡灵只在相片里显形。站在原地连拍会让它逼近，按 R 退开，或换房间拉开距离。</p><p>按 B 查阅物品夹，按 Esc 或 P 暂停。进度会在本机自动保存，暂停时可另存 JSON。</p>${back}`);
  if(type==='load'){
    let rows=['auto','manual'].map(slot=>{
     const data=load(slot);
@@ -134,26 +141,36 @@ function overlay(){
  }
  if(type==='bag'){
   let ids=[...s.growth,...s.memories];
-  return panel('物品夹',hint('成长资料 '+s.growth.length+' / 12'+(s.chapter>=2?'　声音记忆 '+s.memories.length+' / 11':''))+'<div class="sep"></div><div class="bag">'+(ids.map(i=>btn('view:'+i,itemName(i),'')).join('')||'尚未收录物品。')+'</div>'+action(back))
+  return panel('物品夹',hint('成长资料 '+s.growth.length+' / '+S.growth.length+(s.chapter>=2?'　声音记忆 '+s.memories.length+' / '+S.jobs.length:''))+'<div class="sep"></div><div class="bag">'+(ids.map(i=>btn('view:'+i,itemName(i),'')).join('')||'尚未收录物品。')+'</div>'+action(back))
  }
  if(type==='find'||type==='view'){
   const owned=s.growth.includes(k)||s.memories.includes(k),sound=s.memories.includes(k);
   if(!owned&&!C.areas[s.area][1].includes(k))return '';
   const visual=sound?'<div class="record">'+Array.from({length:64},(_,i)=>`<i style="height:${4+Math.abs(Math.sin(i*3.1)*Math.sin(i*13))*48}px"></i>`).join('')+'</div>':svg(k.split('_')[0],62);
   if(desktop)return desktop.item(k,sound,action,visual);
-  return panel(itemName(k),hint(sound?'声音记忆　/　录音转写':owned?'成长资料　/　已收录':'成长资料　/　尚未收录')+`<div class="paper">${visual}<p>${C.items[k][1]}</p></div>`+
+  return panel(itemName(k),hint(sound?'声音记忆　/　录音转写':owned?'成长资料　/　已收录':'成长资料　/　尚未收录')+`<div class="paper">${sound?visual:evidence(k,visual)}<p>${escapeText(C.items[k][1])}</p></div>`+
       action(owned?(sound?btn('play:'+k,'重听声音','primary'):''):btn('take:'+k,'收进物品夹','primary'),btn('close',owned?'返回':'放回原处')))
  }
  if(type==='task'){
   const a=C.tasks[k],n=S.count(s,k),step=a.steps[n];
-  if(!S.ready(s,k))return panel('暂时无法处理',`<p>先处理以下异常，再回来查看。</p><div class="paper">${a.need.filter(i=>!S.done(s,i)).map(i=>C.tasks[i].name).join('、')}</div>${action(back)}`);
-  const needs=a.code&&n===a.steps.length-1;
-  const camera=['photo_changed','vent_scream'].includes(k);
-  return panel(a.name,`<div class="eyebrow">步骤 0${n+1} / 0${a.steps.length}</div><p>${a.desc}</p><div class="paper">${step[2]}</div>${k==='storage_locked'&&n?hint('已找到的碎片　'+['4','72','6'].slice(0,n).join('　/　')):''}${camera?hint(s.distance===1?'只差一步，拍照会与亡灵接触！':'此动作会消耗一次拍照。'):''}${needs?'<input id="code" maxlength="8" autocomplete="off" inputmode="decimal" aria-label="输入数值" placeholder="输入数值">':''}${action(btn('solve:'+k,step[1],'primary'),back)}`)
+  if(!S.ready(s,k)){
+   const missing=a.need.filter(i=>!S.done(s,i)).map(i=>escapeText(C.tasks[i].name));
+   if(a.minimum>s.memories.length)missing.push('共需完成 '+a.minimum+' 项修复');
+   return panel('暂时无法处理','<p>请先满足以下条件。</p><div class="paper">'+missing.join('、')+'</div>'+action(back));
+  }
+  if(!S.here(s,k))return panel('请前往'+step.room,escapeText(step.hint)+action(back));
+  const code=step.action==='unlock_code';
+  const label=code?'确认密码':step.action==='collect_part'?'拾取'+escapeText(step.key):
+    '长按 '+step.value+' 秒'+(step.action==='install_part'?'安装'+escapeText(step.key):'修复');
+  const input=code?'<input id="code" maxlength="8" autocomplete="off" inputmode="numeric" aria-label="输入密码" placeholder="输入密码">':'';
+  const button=btn((step.value?'hold:':'solve:')+k,label,'primary');
+  const info='<div class="eyebrow">'+step.room+' · '+step.label+'　/　步骤 '+(n+1)+' / '+a.steps.length+'</div>';
+  return panel(escapeText(a.name),info+'<p>'+escapeText(a.desc)+'</p><div class="paper">'+escapeText(step.hint)+'</div>'+input+action(button,back))
  }
  return ''
 }
 function render(){
+ cancelHold();
  notify('');clearTimeout(wallTimer);clearTimeout(flashTimer);document.body.classList.remove('flash');
  if(s?.ending){ending();return}
  document.body.classList.toggle('lit',!!s?.lightMs);
@@ -177,8 +194,8 @@ function listen(k){
  const src=C.tasks[Object.keys(C.tasks).find(id=>C.tasks[id].reward===k)];
  if(!src||!s.memories.includes(k))return;
  if(desktop)return desktop.play(k);
- Sound.play(k.replace(/^(sound_|clue_)/,''));
- if(Sound.enabled)Sound.say(C.items[k][1])
+ if(src.wav)Sound.playRecording(src.wav);
+ else notify('这段记忆暂无录音。')
 }
 function ending(){
  layer='';Sound.stop();clearTimeout(typeTimer);advance=null;
@@ -245,8 +262,8 @@ function dispatch(cmd){
  if(act==='task')return sheet(S.done(s,k)?'view:'+C.tasks[k].reward:cmd);
  if(act==='play')return listen(k);
  if(act==='solve'){
-   const a=C.tasks[k],value=$('code')?.value.trim().replace(':','');
-   if(!change('solve',k,value))return notify('数值不对。再检查一下周围的线索。');
+   const a=C.tasks[k],value=$('code')?.value;
+   if(!change('solve',k,value))return notify('密码不对，请核对提示。');
    if(s.ending)return;
    if(S.done(s,k)){sheet('view:'+a.reward);listen(a.reward)}else sheet('task:'+k);
    return
@@ -258,7 +275,14 @@ function dispatch(cmd){
  if(act==='avoid')notify('你离开原地，脚步声渐渐远了。');
  if(act==='reward')Sound.play('wail');
  if(act==='break')Sound.play('wood');
- if(act==='take')notify('已收录　'+itemName(k))
+ if(act==='take'){
+   notify('已收录　'+C.items[k][0]);
+   const alt=C.images[k]?.alt;
+   if(alt){
+     const img=new Image();img.className='pickup-preview';img.src=alt;
+     ui.append(img);setTimeout(()=>img.remove(),1500)
+   }
+ }
 }
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -268,9 +292,30 @@ $('file').onchange=async e=>{
   resume(imported);checkpoint();notify('已恢复章节与物品。')
  }catch{notify('无法读取这份存档。当前进度未改变。')}
 };
+let holdTimer;
+function cancelHold(){
+ clearTimeout(holdTimer);
+ ui.querySelector('[data-holding]')?.removeAttribute('data-holding');
+}
+function beginHold(button){
+ const k=button.dataset.act.split(':')[1];
+ const step=C.tasks[k].steps[S.count(s,k)];
+ cancelHold();
+ button.style.setProperty('--duration',step.value+'s');
+ button.dataset.holding='';
+ holdTimer=setTimeout(()=>dispatch('solve:'+k),step.value*1000);
+}
+ui.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button[data-act^="hold:"]');
+ if(!b||e.button!==0||!e.isPrimary)return;
+ b.setPointerCapture(e.pointerId);beginHold(b)
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])ui.addEventListener(event,cancelHold);
+window.addEventListener('blur',cancelHold);
+document.addEventListener('keyup',e=>{if([' ','Enter','t','T'].includes(e.key))cancelHold()});
 ui.addEventListener('click',e=>{
  const b=e.target.closest('button');
- if(b){if(layer&&!b.closest('.scrim'))return;dispatch(b.dataset.act)}
+ if(b){if(b.dataset.act?.startsWith('hold:'))return;if(layer&&!b.closest('.scrim'))return;dispatch(b.dataset.act)}
  else if(advance)advance()
 });
 document.addEventListener('keydown',e=>{
@@ -278,6 +323,10 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(advance){if(k===' '||k==='enter'){e.preventDefault();advance()}return}
  if(s?.ending)return;
+ const hold=ui.querySelector('button[data-act^="hold:"]');
+ if(hold&&(k==='t'||(e.target===hold&&[' ','enter'].includes(k)))){
+   e.preventDefault();beginHold(hold);return
+ }
  if(layer){if(k==='escape')closeSheet();else if(k==='enter'&&e.target.id==='code')dispatch('solve:'+layer.split(':')[1]);else if(k==='p'&&layer==='pause')closeSheet();return}
  if(!s)return;
  if(k==='escape'||k==='p')dispatch('pause');

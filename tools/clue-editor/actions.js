@@ -3,10 +3,14 @@ const saveAs=(blob,name)=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
+// Under file:// the browser can preview a file but cannot fetch its bytes.
+// The offline launcher prepares the data URLs separately from the tracked JS.
 on('save',()=>{
- const raw=JSON.stringify(p,null,2);
+ let raw;
+ try{raw=JSON.stringify(embeddedProject(p),null,2)}
+ catch(e){return dialog('保存失败','<p>'+esc(e.message)+'</p>')}
  saveAs(new Blob([raw],{type:'application/json'}),'旧宅-线索工程.json');
- $('state').textContent='已生成工程';toast('已生成含图片的工程 JSON，可通过「打开工程」恢复。');
+ $('state').textContent='已生成工程';toast('已生成含图片和录音的工程 JSON，可通过「打开工程」恢复。');
 });
 on('open',()=>$('fileInput').click());
 $('fileInput').onchange=async e=>{
@@ -14,7 +18,7 @@ $('fileInput').onchange=async e=>{
  try{
   if(f.size>512*1024*1024)throw Error();
   const loaded=readProject(JSON.parse(await f.text()));
-  for(const i of audioRows(loaded))if(i.repair.wav)await verifyAudio(i.repair.wav);
+  for(const i of audioRows(loaded))if(i.repair.wav&&!recordings.has(i.repair.wav))await verifyAudio(i.repair.wav);
   for(const row of loaded.items)for(const src of [row.normal,row.alt])if(src){
     const img=new Image();img.src=src;await img.decode();
     if(img.naturalWidth>1200||img.naturalHeight>840)throw Error();

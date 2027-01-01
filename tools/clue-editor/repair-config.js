@@ -12,7 +12,7 @@ function attachRepairs(p){
     if(!r||r.id!==defaults[i.id].id||!['method','target','source','symptom','part','code','hint','wav','filename'].every(k=>typeof r[k]==='string')||
        !Object.hasOwn(methods,r.method)||!Object.hasOwn(stations,r.target)||!Object.hasOwn(stations,r.source)||
        !Array.isArray(r.needs)||!r.needs.every(x=>typeof x==='string')||!Number.isInteger(r.minimum)||!Number.isFinite(r.seconds)||
-       r.wav&&!/^data:audio\/wav;base64,UklGR[A-Za-z0-9+/=]+$/.test(r.wav))throw Error('修复配置或音频无效');
+       r.wav&&!recordings.has(r.wav)&&!/^data:audio\/wav;base64,UklGR[A-Za-z0-9+/=]+$/.test(r.wav))throw Error('修复配置或音频无效');
   }
   return p;
 }
@@ -38,7 +38,8 @@ function repairProblems(p){
 // The existing basement service owns completion and rewards. Step IDs are GLB
 // anchors. Each step remains a standard CollectPart/InstallPart/etc. action.
 function repairCatalog(rows){
-  const anomalies=rows.map(i=>{
+  const order=Object.keys(defaults);
+  const anomalies=[...rows].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)).map(i=>{
     const r=i.repair,part=r.method==='part',code=r.method==='code';
     const steps=part?[{id:r.source,action:'collect_part',key:r.part,hint:r.hint}]:[];
     steps.push({id:r.target,action:part?'install_part':code?'unlock_code':'place_object',

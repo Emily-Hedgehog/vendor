@@ -1,7 +1,7 @@
 'use strict';
 const Sound=(()=>{
- let ctx,enabled=true,playing=[];
- function stop(){for(const n of playing){try{n.stop()}catch{}}playing=[];window.speechSynthesis?.cancel()}
+ let recording,ctx,enabled=true,playing=[];
+ function stop(){recording?.pause();recording=null;for(const n of playing){try{n.stop()}catch{}}playing=[];window.speechSynthesis?.cancel()}
  function init(){
    if(!enabled)return;
    try{ctx??=new AudioContext();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}
@@ -38,6 +38,13 @@ const Sound=(()=>{
   else if(id==='dragging'){for(let i=0;i<3;i++)tone(470,0,i*.79,.64,.28,true)}
   else {tone(510,0,0,3,.2,true);tone(1400,0,.1,2,.055,true);tone(140,65,.4,2.4,.06)}
  }
+ async function playRecording(url){
+  stop();
+  if(!enabled)return;
+  const track=recording=new Audio(url);
+  try{await track.play()}
+  catch{if(recording===track)notify('录音无法播放，请查看转写。')}
+ }
  function say(text){
   if(!enabled||!window.speechSynthesis)return false;
   const voice=speechSynthesis.getVoices().find(v=>v.localService&&/^zh[-_]CN/i.test(v.lang));
@@ -46,5 +53,5 @@ const Sound=(()=>{
   speechSynthesis.speak(u);return true;
  }
  window.speechSynthesis?.getVoices();
- return {init,stop,play,say,get enabled(){return enabled},toggle(){enabled=!enabled;if(!enabled)stop();else init()}};
+ return {init,stop,play,playRecording,say,get enabled(){return enabled},toggle(){enabled=!enabled;if(!enabled)stop();else init()}};
 })();

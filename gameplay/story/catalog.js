@@ -1,3 +1,4 @@
+// Generated from opengltest/resources/clues by tools/clue-editor/seed.py
 const catalog = {
   "items": {
     "photo_childhood": [
@@ -14,7 +15,7 @@ const catalog = {
     ],
     "photo_old_house": [
       "老宅旧影",
-      "相纸的边缘已经卷起。二楼最右侧的窗台上，母亲晒的白床单鼓得像一面帆。"
+      "照片里的老宅还没有现在这么旧。二楼最右侧的窗户后面，似乎有一个模糊的人影。"
     ],
     "book_picture_book": [
       "翻旧的连环画",
@@ -26,11 +27,11 @@ const catalog = {
     ],
     "book_father_diary": [
       "父亲的日记",
-      "父亲每天记下我的身高。最后一页夹着一截软尺，铅笔写着：等过完这个夏天，就能摸到门框了。"
+      "日记停在一个雨夜。父亲写道，有些东西不该被记起，可越是想封存，门后的声音就越清晰。"
     ],
     "book_recipe": [
       "手抄菜谱",
-      "熟悉的字迹记着红烧肉要放几颗冰糖。页边有一行小字：等孩子回来再做一次。"
+      "熟悉的字迹记着烧鸡的配方。页边有一行小字：等孩子回来再做一次。"
     ],
     "paper_drawing": [
       "蜡笔画",
@@ -98,228 +99,345 @@ const catalog = {
       "走廊",
       [
         "photo_childhood",
-        "paper_drawing",
         "photo_school_gate",
-        "paper_movie_ticket"
+        "photo_old_house",
+        "paper_drawing"
       ]
     ],
     [
-      "起居室",
+      "客厅",
       [
-        "book_picture_book",
         "photo_family_dinner",
-        "book_recipe",
-        "paper_report_card"
+        "book_picture_book",
+        "paper_letter_home"
+      ]
+    ],
+    [
+      "楼梯厅",
+      [
+        "book_textbook"
       ]
     ],
     [
       "卧室",
       [
         "book_father_diary",
-        "book_textbook",
-        "paper_letter_home",
-        "photo_old_house"
+        "paper_report_card",
+        "paper_movie_ticket"
+      ]
+    ],
+    [
+      "厨房",
+      [
+        "book_recipe"
       ]
     ]
   ],
-  "minimum": 10,
   "required": [
     "photo_childhood",
     "book_father_diary",
     "paper_letter_home"
   ],
-  "tasks": {
-    "breaker": {
-      "name": "电闸损坏",
-      "desc": "地下室照明全部熄灭，电闸箱里少了一枚保险丝，闸刀处于落下状态。",
-      "need": [],
-      "steps": [
-        [
-          "fuse_found",
-          "取下备用保险丝",
-          "电闸箱缺了一枚保险丝。先到入口工具架上找备用保险丝。"
-        ],
-        [
-          "fuse_installed",
-          "安装保险丝并合闸",
-          "把备用保险丝装回电闸箱，再合上闸刀恢复供电。"
-        ]
-      ],
-      "reward": "sound_rainy_argument",
-      "code": null
+  "minimum": 10,
+  "images": {
+    "photo_childhood": {
+      "normal": "../../opengltest/resources/clues/clue_photo_childhood.png",
+      "alt": "../../opengltest/resources/clues/clue_photo_childhood_alt.png",
+      "trigger": 0
     },
+    "photo_school_gate": {
+      "normal": "../../opengltest/resources/clues/clue_photo_school_gate.png",
+      "alt": "",
+      "trigger": 0
+    },
+    "photo_family_dinner": {
+      "normal": "../../opengltest/resources/clues/clue_photo_family_dinner.png",
+      "alt": "../../opengltest/resources/clues/clue_photo_family_dinner_alt.png",
+      "trigger": 0
+    },
+    "photo_old_house": {
+      "normal": "../../opengltest/resources/clues/clue_photo_old_house.png",
+      "alt": "../../opengltest/resources/clues/clue_photo_old_house_alt.png",
+      "trigger": 0
+    },
+    "book_picture_book": {
+      "normal": "../../opengltest/resources/clues/clue_book_picture_book.png",
+      "alt": "../../opengltest/resources/clues/clue_book_picture_book_alt.png",
+      "trigger": 0
+    },
+    "book_textbook": {
+      "normal": "../../opengltest/resources/clues/clue_book_textbook.png",
+      "alt": "",
+      "trigger": 0
+    },
+    "book_father_diary": {
+      "normal": "../../opengltest/resources/clues/clue_book_father_diary.png",
+      "alt": "../../opengltest/resources/clues/clue_book_father_diary_alt.png",
+      "trigger": 0
+    },
+    "book_recipe": {
+      "normal": "../../opengltest/resources/clues/clue_book_recipe.png",
+      "alt": "../../opengltest/resources/clues/clue_book_recipe_alt.png",
+      "trigger": 0
+    },
+    "paper_drawing": {
+      "normal": "../../opengltest/resources/clues/clue_paper_drawing.png",
+      "alt": "../../opengltest/resources/clues/clue_paper_drawing_alt.png",
+      "trigger": 0
+    },
+    "paper_report_card": {
+      "normal": "../../opengltest/resources/clues/clue_paper_report_card.png",
+      "alt": "../../opengltest/resources/clues/clue_paper_report_card_alt.png",
+      "trigger": 0
+    },
+    "paper_letter_home": {
+      "normal": "../../opengltest/resources/clues/clue_paper_letter_home.png",
+      "alt": "../../opengltest/resources/clues/clue_paper_letter_home_alt.png",
+      "trigger": 0
+    },
+    "paper_movie_ticket": {
+      "normal": "../../opengltest/resources/clues/clue_paper_movie_ticket.png",
+      "alt": "../../opengltest/resources/clues/clue_paper_movie_ticket_alt.png",
+      "trigger": 0
+    }
+  },
+  "tasks": {
     "music_box": {
-      "name": "走调的八音盒",
-      "desc": "杂物架上的旧八音盒自己慢慢上弦，发出走调的摇篮曲，末尾夹着一声落锁。",
-      "need": [],
-      "steps": [
-        [
-          "crank_found",
-          "找出旧发条",
-          "八音盒的发条钥匙掉在了旁边的旧书堆里，找找看。"
-        ],
-        [
-          "crank_wound",
-          "给八音盒上弦",
-          "把发条钥匙插回八音盒并上满一圈，让旋律完整走完。"
-        ]
-      ],
+      "name": "托盘上的纸箱",
+      "desc": "纸箱震颤",
       "reward": "clue_music_box",
-      "code": null
+      "need": [],
+      "minimum": 0,
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Pallet_Boxes_291",
+          "action": "place_object",
+          "key": "BSMT_Prop_Main_Pallet_Boxes_291",
+          "value": 2,
+          "hint": "沿着破口压紧纸箱，直到里面不再发响。",
+          "requires": [],
+          "room": "大厅",
+          "label": "托盘上的纸箱"
+        }
+      ],
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/clue_music_box.wav"
     },
     "phone_ringing": {
-      "name": "电话持续响起",
-      "desc": "墙上的旧分机一遍遍振铃，听筒拿起后只有忙音，墙上便签写着“家人分机 0317”。",
-      "need": [],
-      "steps": [
-        [
-          "dial_family_extension",
-          "回拨分机",
-          "按便签上的分机号 0317 回拨，听听留言是谁留下的。"
-        ]
-      ],
+      "name": "靠墙油桶",
+      "desc": "桶盖卡死",
       "reward": "sound_unanswered_phone",
-      "code": "0317"
-    },
-    "photo_changed": {
-      "name": "墙上照片发生变化",
-      "desc": "墙上的全家福多出了一个背对镜头的模糊人影，微光下看不清它手里拖着什么。",
       "need": [],
+      "minimum": 0,
       "steps": [
-        [
-          "photograph_changed_portrait",
-          "拍下异常合影",
-          "举起相机对准那幅变化的合影拍照，捕捉照片里的异常。"
-        ]
+        {
+          "id": "BSMT_Prop_Workshop_Drum_277",
+          "action": "unlock_code",
+          "key": "0444",
+          "value": 0,
+          "hint": "桶沿刻了四个数字 0444。",
+          "requires": [],
+          "room": "工坊",
+          "label": "靠墙油桶"
+        }
       ],
-      "reward": "sound_dragging",
-      "code": null
+      "code": "0444",
+      "wav": "../../opengltest/resources/clues/audio/sound_unanswered_phone.wav"
     },
-    "clock_stopped": {
-      "name": "时钟停止转动",
-      "desc": "走廊挂钟的指针停在 00:00 不动，钟摆却仍在轻响。墙上的旧值日表圈出了 03:17。",
+    "breaker": {
+      "name": "隔离开关",
+      "desc": "触点烧坏",
+      "reward": "sound_rainy_argument",
       "need": [],
+      "minimum": 0,
       "steps": [
-        [
-          "set_clock_to_incident_time",
-          "校准时钟",
-          "把走廊挂钟的指针拨到值日表圈出的 03:17（从 00:00 起第 197 分钟）。"
-        ]
+        {
+          "id": "BSMT_Furn_Electrical_MeterBank_258",
+          "action": "collect_part",
+          "key": "保险丝",
+          "hint": "电表箱里还有一枚保险丝。",
+          "room": "配电间",
+          "label": "电表箱"
+        },
+        {
+          "id": "BSMT_Furn_Electrical_Disconnect_259",
+          "action": "install_part",
+          "key": "保险丝",
+          "value": 2,
+          "hint": "装上保险丝，修好隔离开关。",
+          "requires": [
+            "BSMT_Furn_Electrical_MeterBank_258"
+          ],
+          "room": "配电间",
+          "label": "隔离开关"
+        }
       ],
-      "reward": "clue_stopped_clock",
-      "code": "0317"
-    },
-    "furniture_shift": {
-      "name": "家具自行位移",
-      "desc": "餐桌翻倒、餐椅散落，地板上的旧压痕与墙上全家福里的摆位完全不同。",
-      "need": [
-        "breaker"
-      ],
-      "steps": [
-        [
-          "chair_head_restored",
-          "摆正主位椅",
-          "按旧照片把主位餐椅推回餐桌正北。"
-        ],
-        [
-          "chair_west_restored",
-          "扶起西侧餐椅",
-          "把倒在西侧的餐椅扶回照片里的位置。"
-        ],
-        [
-          "table_restored",
-          "将餐桌推回原位",
-          "把餐桌推回地板旧压痕的正中央。"
-        ]
-      ],
-      "reward": "sound_glass_break",
-      "code": null
-    },
-    "radio_auto": {
-      "name": "收音机自动播放",
-      "desc": "恢复供电后旧收音机自己亮起，只有沙沙噪声，旋钮在频段间轻轻抖动。",
-      "need": [
-        "breaker"
-      ],
-      "steps": [
-        [
-          "tune_to_voice",
-          "调谐收音机",
-          "慢慢旋转调频旋钮，在 87~108 MHz 之间找到传出人声的 103.7 MHz。"
-        ]
-      ],
-      "reward": "sound_reversed_lullaby",
-      "code": "103.7"
-    },
-    "vent_scream": {
-      "name": "通风管里的惨叫声",
-      "desc": "供电恢复后通风管开始震动，铁管深处夹杂着半声被截断的惨叫和电流噪声。",
-      "need": [
-        "breaker",
-        "photo_changed"
-      ],
-      "steps": [
-        [
-          "capture_vent_sound",
-          "拍下震动的风管",
-          "等通风管震动时靠近管口，用拍照/封存动作记录被截断的惨叫。"
-        ]
-      ],
-      "reward": "sound_scream_cut",
-      "code": null
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/sound_rainy_argument.wav"
     },
     "storage_locked": {
-      "name": "储藏室门被锁住",
-      "desc": "储物间的电子密码锁没有电，恢复供电并挪开挡门的家具后，锁屏亮起。门边画着三块碎片。",
+      "name": "蓝色箱子",
+      "desc": "箱盖上锁",
+      "reward": "sound_locked_outside",
       "need": [
         "breaker",
         "furniture_shift"
       ],
+      "minimum": 0,
       "steps": [
-        [
-          "fragment_a",
-          "检查餐椅下方",
-          "餐椅下的黄铜片上刻着 4。"
-        ],
-        [
-          "fragment_b",
-          "查看电闸内侧",
-          "电闸内侧有一块刻着 72 的薄片。"
-        ],
-        [
-          "fragment_c",
-          "翻开电话听筒",
-          "听筒下压着最后一片，上面写着 6。"
-        ],
-        [
-          "enter_storage_code",
-          "输入密码",
-          "按发现顺序拼接三块碎片。"
-        ]
+        {
+          "id": "BSMT_Prop_Storage_Crates_275",
+          "action": "unlock_code",
+          "key": "4726",
+          "value": 0,
+          "hint": "箱锁刻着 4、72、6，依次连起来。",
+          "requires": [],
+          "room": "储藏室",
+          "label": "蓝色箱子"
+        }
       ],
-      "reward": "sound_locked_outside",
-      "code": "4726"
+      "code": "4726",
+      "wav": "../../opengltest/resources/clues/audio/sound_locked_outside.wav"
+    },
+    "vent_scream": {
+      "name": "金属货架",
+      "desc": "货架震颤",
+      "reward": "sound_scream_cut",
+      "need": [
+        "breaker",
+        "photo_changed"
+      ],
+      "minimum": 0,
+      "steps": [
+        {
+          "id": "BSMT_Furn_Workshop_Shelf_257",
+          "action": "place_object",
+          "key": "BSMT_Furn_Workshop_Shelf_257",
+          "value": 2,
+          "hint": "把松脱的层板压回凹槽。",
+          "requires": [],
+          "room": "工坊",
+          "label": "金属货架"
+        }
+      ],
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/sound_scream_cut.wav"
+    },
+    "furniture_shift": {
+      "name": "旧木椅",
+      "desc": "椅背松脱",
+      "reward": "sound_glass_break",
+      "need": [
+        "breaker"
+      ],
+      "minimum": 0,
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Tarp_287",
+          "action": "collect_part",
+          "key": "螺丝",
+          "hint": "蓝色篷布下有备用螺丝。",
+          "room": "大厅",
+          "label": "蓝色篷布"
+        },
+        {
+          "id": "BSMT_Prop_Main_BrokenChair_283",
+          "action": "install_part",
+          "key": "螺丝",
+          "value": 2,
+          "hint": "装上螺丝，修好旧木椅。",
+          "requires": [
+            "BSMT_Prop_Main_Tarp_287"
+          ],
+          "room": "大厅",
+          "label": "旧木椅"
+        }
+      ],
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/sound_glass_break.wav"
+    },
+    "photo_changed": {
+      "name": "靠墙爬梯",
+      "desc": "横杆松动",
+      "reward": "sound_dragging",
+      "need": [],
+      "minimum": 0,
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Ladder_281",
+          "action": "place_object",
+          "key": "BSMT_Prop_Main_Ladder_281",
+          "value": 2,
+          "hint": "扶正梯子，拧紧松动的横杆。",
+          "requires": [],
+          "room": "大厅",
+          "label": "靠墙爬梯"
+        }
+      ],
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/sound_dragging.wav"
     },
     "emergency_call": {
-      "name": "没有拨完的求救电话",
-      "desc": "旧电话再次响起，这次听筒里传出按键音“1、2”，随后被强行挂断。收音机里的低语提到“最后一个零”。",
+      "name": "断腿木椅",
+      "desc": "椅腿断裂",
+      "reward": "sound_emergency_dial",
       "need": [
         "phone_ringing",
         "radio_auto"
       ],
+      "minimum": 0,
       "steps": [
-        [
-          "complete_emergency_number",
-          "拨出号码",
-          "补上被吞掉的最后一位 0，拨出急救号码 120。"
-        ]
+        {
+          "id": "BSMT_Prop_Storage_Mattress_273",
+          "action": "collect_part",
+          "key": "木条",
+          "hint": "在旧床垫边寻找短木条。",
+          "room": "储藏室",
+          "label": "旧床垫"
+        },
+        {
+          "id": "BSMT_Prop_Storage_BrokenChair_276",
+          "action": "install_part",
+          "key": "木条",
+          "value": 1.8,
+          "hint": "装上木条，修好断腿木椅。",
+          "requires": [
+            "BSMT_Prop_Storage_Mattress_273"
+          ],
+          "room": "储藏室",
+          "label": "断腿木椅"
+        }
       ],
-      "reward": "sound_emergency_dial",
-      "code": "120"
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/sound_emergency_dial.wav"
+    },
+    "radio_auto": {
+      "name": "电表箱",
+      "desc": "表盘乱跳",
+      "reward": "sound_reversed_lullaby",
+      "need": [
+        "breaker"
+      ],
+      "minimum": 0,
+      "steps": [
+        {
+          "id": "BSMT_Furn_Electrical_MeterBank_258",
+          "action": "unlock_code",
+          "key": "0141",
+          "value": 0,
+          "hint": "电表上最后一次读数是0141。",
+          "requires": [],
+          "room": "配电间",
+          "label": "电表箱"
+        }
+      ],
+      "code": "0141",
+      "wav": "../../opengltest/resources/clues/audio/sound_reversed_lullaby.wav"
     },
     "confession_tape": {
-      "name": "空转的录音机",
-      "desc": "储藏室最深处的老式录音机不知何时接通了电，空转的磁带盘旁边放着一只没有标签的铁盒。",
+      "name": "旧皮箱",
+      "desc": "皮箱内有响动",
+      "reward": "sound_confession_tape",
       "need": [
         "breaker",
         "music_box",
@@ -332,47 +450,84 @@ const catalog = {
         "storage_locked",
         "emergency_call"
       ],
+      "minimum": 0,
       "steps": [
-        [
-          "tape_found",
-          "取出磁带",
-          "打开储藏室铁盒，取出那盘没有标签的磁带。"
-        ],
-        [
-          "tape_inserted",
-          "播放磁带",
-          "放入磁带，按下播放键。里面的声音听起来很熟悉。"
-        ]
+        {
+          "id": "BSMT_Prop_Storage_Pile_B_289",
+          "action": "collect_part",
+          "key": "磁带",
+          "hint": "在成堆的杂物里找到磁带，装回皮箱里的机器。",
+          "room": "储藏室",
+          "label": "成堆的杂物"
+        },
+        {
+          "id": "BSMT_Prop_Storage_Trunk_274",
+          "action": "install_part",
+          "key": "磁带",
+          "value": 2,
+          "hint": "装上磁带，修好旧皮箱。",
+          "requires": [
+            "BSMT_Prop_Storage_Pile_B_289"
+          ],
+          "room": "储藏室",
+          "label": "旧皮箱"
+        }
       ],
-      "reward": "sound_confession_tape",
-      "code": null
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/sound_confession_tape.wav"
+    },
+    "clock_stopped": {
+      "name": "漏水的铁桶",
+      "desc": "铁桶漏水",
+      "reward": "clue_stopped_clock",
+      "need": [],
+      "minimum": 0,
+      "steps": [
+        {
+          "id": "BSMT_Prop_Main_Bucket_Leak_284",
+          "action": "place_object",
+          "key": "BSMT_Prop_Main_Bucket_Leak_284",
+          "value": 2,
+          "hint": "压住裂缝，等滴水声停下。",
+          "requires": [],
+          "room": "大厅",
+          "label": "漏水的铁桶"
+        }
+      ],
+      "code": null,
+      "wav": "../../opengltest/resources/clues/audio/clue_stopped_clock.wav"
     }
   },
   "rooms": [
     [
-      "入口",
+      "大厅",
       [
-        "breaker",
         "music_box",
-        "phone_ringing",
-        "photo_changed"
+        "furniture_shift",
+        "photo_changed",
+        "clock_stopped"
       ]
     ],
     [
-      "走廊",
+      "工坊",
       [
-        "clock_stopped",
-        "furniture_shift",
-        "radio_auto",
+        "phone_ringing",
         "vent_scream"
       ]
     ],
     [
-      "储藏间",
+      "储藏室",
       [
         "storage_locked",
         "emergency_call",
         "confession_tape"
+      ]
+    ],
+    [
+      "配电间",
+      [
+        "breaker",
+        "radio_auto"
       ]
     ]
   ]

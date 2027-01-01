@@ -12,14 +12,17 @@ function createStory(catalog) {
   const initial=()=>({version:1,chapter:0,area:0,growth:[],steps:{},memories:[],distance:4,lightMs:0,reward:0,returns:0,boards:0,ending:null});
   const count=(s,k)=>s.steps[k]||0;
   const done=(s,k)=>count(s,k)===tasks[k].steps.length;
-  const ready=(s,k)=>tasks[k].need.every(x=>done(s,x));
+  const ready=(s,k)=>tasks[k].need.every(x=>done(s,x))&&
+    jobs.filter(x=>x!==k&&done(s,x)).length>=(tasks[k].minimum||0);
+  const zones=c=>c===1?areas:catalog.rooms;
+  const here=(s,k)=>catalog.rooms[s.area][0]===tasks[k].steps[count(s,k)]?.room;
   const unlock=s=>s.growth.length>=minimum&&required.every(k=>s.growth.includes(k));
   const complete=s=>jobs.every(k=>done(s,k));
   function next(s,event,id,value){
     if(s.ending)return s;
     const t={...s}, c=s.chapter;
     if(event==='start'&&c===0)t.chapter=1;
-    else if(event==='move'&&[1,2].includes(c)&&[0,1,2].includes(id)&&id!==s.area){t.area=id;t.distance=4;}
+    else if(event==='move'&&[1,2].includes(c)&&Number.isInteger(id)&&id>=0&&id<zones(c).length&&id!==s.area){t.area=id;t.distance=4;}
     else if(event==='avoid'&&[1,2].includes(c))t.distance=4;
     else if(event==='take'&&c===1&&areas[s.area][1].includes(id)&&!s.growth.includes(id))t.growth=[...s.growth,id];
     else if(event==='down'&&c===1&&unlock(s)&&s.distance>0)Object.assign(t,{chapter:2,area:0,distance:4,lightMs:0});
@@ -27,14 +30,9 @@ function createStory(catalog) {
       t.distance--;t.lightMs=30000;
       if(!t.distance&&c===2)t.ending='lost';
     }
-    else if(event==='solve'&&c===2&&catalog.rooms[s.area][1].includes(id)&&ready(s,id)&&!done(s,id)){
+    else if(event==='solve'&&c===2&&catalog.rooms[s.area][1].includes(id)&&ready(s,id)&&!done(s,id)&&here(s,id)){
       const a=tasks[id], n=count(s,id)+1;
       if(a.code&&n===a.steps.length&&value!==a.code)return s;
-      if(id==='photo_changed'||id==='vent_scream'){
-        const shot=next(s,'shot');
-        if(shot.ending)return shot;
-        Object.assign(t,shot);
-      }
       t.steps={...s.steps,[id]:n};
       if(n===a.steps.length)t.memories=[...s.memories,a.reward];
     }
@@ -56,7 +54,7 @@ function createStory(catalog) {
     const range=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
     const unique=(list,allowed)=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(k=>allowed.includes(k));
     if(!s||s.version!==1||Object.keys(s).sort().join()!==Object.keys(initial()).sort().join()||
-       !range(s.chapter,4)||!range(s.area,2)||!range(s.reward,1)||!range(s.returns,2)||!range(s.boards,3)||
+       !range(s.chapter,4)||!range(s.area,zones(s.chapter).length-1)||!range(s.reward,1)||!range(s.returns,2)||!range(s.boards,3)||
        !range(s.distance,4)||!range(s.lightMs,30000)||!unique(s.growth,growth)||!s.steps||
        typeof s.steps!=='object'||Array.isArray(s.steps)||![null,'lost','stayed','trapped'].includes(s.ending))bad();
     for(const [k,v] of Object.entries(s.steps))
@@ -73,6 +71,6 @@ function createStory(catalog) {
        (s.ending==='trapped'&&(c!==4||s.boards!==3)))bad();
     return s;
   }
-  return {initial,titles,ends,next,restore,count,done,ready,unlock,complete,required,jobs};
+  return {initial,titles,ends,next,restore,count,done,ready,unlock,complete,required,jobs,here,growth};
 }
 const Story=createStory(catalog);

@@ -65,7 +65,7 @@ const desktop = location.origin==='https://oldhouse.example' && window.chrome?.w
    C.minimum=items.basementRule.minimumGrowthCollected;
    C.required=items.basementRule.requiredItemIds;
    C.tasks=Object.fromEntries(repairs.anomalies.map(a=>[id(a.id),{
-      steps:a.steps,need:a.trigger.requires,reward:id(a.rewardItemId)
+      steps:a.steps,need:a.trigger.requires,minimum:a.trigger.minimumResolved,reward:id(a.rewardItemId)
    }]));
    S=createStory(C);
    // Warm the actual reward recordings during the menu, before the 3D window takes focus.

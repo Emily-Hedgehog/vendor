@@ -1,3 +1,4 @@
+// Generated from opengltest/resources/clues by tools/clue-editor/seed.py
 const REPAIR_DATA = {
   "targets": {
     "BSMT_Prop_Main_Ladder_281": {
@@ -146,6 +147,36 @@ const REPAIR_DATA = {
     }
   },
   "defaults": {
+    "clue_music_box": {
+      "id": "music_box",
+      "target": "BSMT_Prop_Main_Pallet_Boxes_291",
+      "method": "hold",
+      "symptom": "纸箱震颤",
+      "hint": "沿着破口压紧纸箱，直到里面不再发响。",
+      "seconds": 2,
+      "part": "螺丝",
+      "source": "BSMT_Prop_Main_Ladder_281",
+      "code": "",
+      "needs": [],
+      "minimum": 0,
+      "wav": "../../opengltest/resources/clues/audio/clue_music_box.wav",
+      "filename": "clue_music_box.wav"
+    },
+    "sound_unanswered_phone": {
+      "id": "phone_ringing",
+      "target": "BSMT_Prop_Workshop_Drum_277",
+      "method": "code",
+      "symptom": "桶盖卡死",
+      "hint": "桶沿刻了四个数字 0444。",
+      "seconds": 2,
+      "part": "螺丝",
+      "source": "BSMT_Prop_Main_Ladder_281",
+      "code": "0444",
+      "needs": [],
+      "minimum": 0,
+      "wav": "../../opengltest/resources/clues/audio/sound_unanswered_phone.wav",
+      "filename": "sound_unanswered_phone.wav"
+    },
     "sound_rainy_argument": {
       "id": "breaker",
       "target": "BSMT_Furn_Electrical_Disconnect_259",
@@ -155,71 +186,47 @@ const REPAIR_DATA = {
       "seconds": 2,
       "part": "保险丝",
       "source": "BSMT_Furn_Electrical_MeterBank_258",
-      "code": "0317",
+      "code": "",
       "needs": [],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_rainy_argument.wav",
+      "filename": "sound_rainy_argument.wav"
     },
-    "clue_music_box": {
-      "id": "music_box",
-      "target": "BSMT_Prop_Main_Pallet_Boxes_291",
-      "method": "hold",
-      "symptom": "纸箱震颤",
-      "hint": "沿着破口压紧纸箱，直到里面不再发响。",
-      "seconds": 2,
-      "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "0317",
-      "needs": [],
-      "minimum": 0,
-      "wav": "",
-      "filename": ""
-    },
-    "sound_unanswered_phone": {
-      "id": "phone_ringing",
-      "target": "BSMT_Prop_Workshop_Drum_277",
+    "sound_locked_outside": {
+      "id": "storage_locked",
+      "target": "BSMT_Prop_Storage_Crates_275",
       "method": "code",
-      "symptom": "桶盖卡死",
-      "hint": "桶沿刻了四个数字 0317。",
+      "symptom": "箱盖上锁",
+      "hint": "箱锁刻着 4、72、6，依次连起来。",
       "seconds": 2,
       "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "0317",
-      "needs": [],
+      "source": "BSMT_Prop_Main_Ladder_281",
+      "code": "4726",
+      "needs": [
+        "breaker",
+        "furniture_shift"
+      ],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_locked_outside.wav",
+      "filename": "sound_locked_outside.wav"
     },
-    "sound_dragging": {
-      "id": "photo_changed",
-      "target": "BSMT_Prop_Main_Ladder_281",
+    "sound_scream_cut": {
+      "id": "vent_scream",
+      "target": "BSMT_Furn_Workshop_Shelf_257",
       "method": "hold",
-      "symptom": "横杆松动",
-      "hint": "扶正梯子，拧紧松动的横杆。",
+      "symptom": "货架震颤",
+      "hint": "把松脱的层板压回凹槽。",
       "seconds": 2,
       "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "0317",
-      "needs": [],
+      "source": "BSMT_Prop_Main_Ladder_281",
+      "code": "",
+      "needs": [
+        "breaker",
+        "photo_changed"
+      ],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
-    },
-    "clue_stopped_clock": {
-      "id": "clock_stopped",
-      "target": "BSMT_Prop_Main_Bucket_Leak_284",
-      "method": "hold",
-      "symptom": "铁桶漏水",
-      "hint": "压住裂缝，等滴水声停下。",
-      "seconds": 2,
-      "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "0317",
-      "needs": [],
-      "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_scream_cut.wav",
+      "filename": "sound_scream_cut.wav"
     },
     "sound_glass_break": {
       "id": "furniture_shift",
@@ -230,66 +237,28 @@ const REPAIR_DATA = {
       "seconds": 2,
       "part": "螺丝",
       "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "0317",
+      "code": "",
       "needs": [
         "breaker"
       ],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_glass_break.wav",
+      "filename": "sound_glass_break.wav"
     },
-    "sound_reversed_lullaby": {
-      "id": "radio_auto",
-      "target": "BSMT_Furn_Electrical_MeterBank_258",
-      "method": "code",
-      "symptom": "表盘乱跳",
-      "hint": "电表上最后一次读数是 1037。",
-      "seconds": 2,
-      "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "1037",
-      "needs": [
-        "breaker"
-      ],
-      "minimum": 0,
-      "wav": "",
-      "filename": ""
-    },
-    "sound_scream_cut": {
-      "id": "vent_scream",
-      "target": "BSMT_Furn_Workshop_Shelf_257",
+    "sound_dragging": {
+      "id": "photo_changed",
+      "target": "BSMT_Prop_Main_Ladder_281",
       "method": "hold",
-      "symptom": "货架震颤",
-      "hint": "把松脱的层板压回凹槽。",
+      "symptom": "横杆松动",
+      "hint": "扶正梯子，拧紧松动的横杆。",
       "seconds": 2,
       "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "0317",
-      "needs": [
-        "breaker",
-        "photo_changed"
-      ],
+      "source": "BSMT_Prop_Main_BrokenChair_283",
+      "code": "",
+      "needs": [],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
-    },
-    "sound_locked_outside": {
-      "id": "storage_locked",
-      "target": "BSMT_Prop_Storage_Crates_275",
-      "method": "code",
-      "symptom": "箱盖上锁",
-      "hint": "箱锁刻着 4、72、6，依次连起来。",
-      "seconds": 2,
-      "part": "螺丝",
-      "source": "BSMT_Prop_Main_Tarp_287",
-      "code": "4726",
-      "needs": [
-        "breaker",
-        "furniture_shift"
-      ],
-      "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_dragging.wav",
+      "filename": "sound_dragging.wav"
     },
     "sound_emergency_dial": {
       "id": "emergency_call",
@@ -297,17 +266,34 @@ const REPAIR_DATA = {
       "method": "part",
       "symptom": "椅腿断裂",
       "hint": "在旧床垫边寻找短木条。",
-      "seconds": 2,
+      "seconds": 1.8,
       "part": "木条",
       "source": "BSMT_Prop_Storage_Mattress_273",
-      "code": "0317",
+      "code": "",
       "needs": [
         "phone_ringing",
         "radio_auto"
       ],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_emergency_dial.wav",
+      "filename": "sound_emergency_dial.wav"
+    },
+    "sound_reversed_lullaby": {
+      "id": "radio_auto",
+      "target": "BSMT_Furn_Electrical_MeterBank_258",
+      "method": "code",
+      "symptom": "表盘乱跳",
+      "hint": "电表上最后一次读数是0141。",
+      "seconds": 2,
+      "part": "螺丝",
+      "source": "BSMT_Prop_Main_Ladder_281",
+      "code": "0141",
+      "needs": [
+        "breaker"
+      ],
+      "minimum": 0,
+      "wav": "../../opengltest/resources/clues/audio/sound_reversed_lullaby.wav",
+      "filename": "sound_reversed_lullaby.wav"
     },
     "sound_confession_tape": {
       "id": "confession_tape",
@@ -318,7 +304,7 @@ const REPAIR_DATA = {
       "seconds": 2,
       "part": "磁带",
       "source": "BSMT_Prop_Storage_Pile_B_289",
-      "code": "0317",
+      "code": "",
       "needs": [
         "breaker",
         "music_box",
@@ -332,8 +318,23 @@ const REPAIR_DATA = {
         "emergency_call"
       ],
       "minimum": 0,
-      "wav": "",
-      "filename": ""
+      "wav": "../../opengltest/resources/clues/audio/sound_confession_tape.wav",
+      "filename": "sound_confession_tape.wav"
+    },
+    "clue_stopped_clock": {
+      "id": "clock_stopped",
+      "target": "BSMT_Prop_Main_Bucket_Leak_284",
+      "method": "hold",
+      "symptom": "铁桶漏水",
+      "hint": "压住裂缝，等滴水声停下。",
+      "seconds": 2,
+      "part": "螺丝",
+      "source": "BSMT_Prop_Main_Ladder_281",
+      "code": "",
+      "needs": [],
+      "minimum": 0,
+      "wav": "../../opengltest/resources/clues/audio/clue_stopped_clock.wav",
+      "filename": "clue_stopped_clock.wav"
     }
   }
 };

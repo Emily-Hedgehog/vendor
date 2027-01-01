@@ -84,7 +84,7 @@ function viewport(host,commit,choose){
       data.src=source;
       child.material=data.base;
       if(!source){if(data.original)child.geometry=data.original;return}
-      const tex=new T.TextureLoader().load(source,t=>{
+      const tex=new T.TextureLoader().load(globalThis.clueMedia?.[source]||source,t=>{
         const box=child.geometry.boundingBox;
         const ratio=(box.max.x-box.min.x)/(box.max.y-box.min.y);
         const aspect=t.image.width/t.image.height;
@@ -124,7 +124,7 @@ function viewport(host,commit,choose){
       if(texture!==(item[variant]||item.normal)){
         texture=item[variant]||item.normal;
         panel.material.map?.dispose();
-        panel.material.map=texture?new T.TextureLoader().load(texture,paint):null;
+        panel.material.map=texture?new T.TextureLoader().load(globalThis.clueMedia?.[texture]||texture,paint):null;
         if(panel.material.map)panel.material.map.colorSpace=T.SRGBColorSpace;
         panel.material.needsUpdate=true;
       }

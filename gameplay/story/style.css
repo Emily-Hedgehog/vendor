@@ -8,3 +8,7 @@ body[data-room=stairs] .narrative{margin:0 0 0 auto;max-width:min(44vw,560px);ba
 body[data-room=wall] .wall{align-self:flex-end;margin-bottom:1vh;background:#0b0608d4;padding:20px}
 @media(max-width:800px){body[data-room=stairs] .narrative{margin:auto auto 0;max-width:100%;padding:22px}body[data-room=stairs] .hero{min-height:68vh}.panel{max-height:88dvh}}
 .evidence{display:block;max-width:100%;max-height:34vh;object-fit:contain;margin:0 auto 1em}
+.pickup-preview{position:fixed;inset:0;margin:auto;max-width:85vw;max-height:80vh;pointer-events:none;box-shadow:0 0 0 100vmax #000b}
+button[data-act^="hold:"]{touch-action:none;user-select:none}
+button[data-holding]{background:linear-gradient(#40260055,#40260055) left/0 100% no-repeat;animation:repair-fill var(--duration) linear forwards}
+@keyframes repair-fill{to{background-size:100% 100%}}

@@ -126,6 +126,7 @@ function fields(){
  $('properties').classList.toggle('on',!fieldTab);$('transform').classList.toggle('on',fieldTab);
  $('duplicate').disabled=sound;$('delete').disabled=locked||sound;
  const toggle=(name,k,off=false)=>`<label><input type="checkbox" data-k="${k}" ${i[k]?'checked':''} ${off?'disabled':''}>${name}</label>`;
+ const changed=audioRows(p).find(row=>row.repair.id==='photo_changed');
  const img=(k,label)=>`<div><button class="asset" data-img="${k}">${i[k]?'<img alt="" src="'+i[k]+'">':icon('upload')}<span>${label}${i[k]?' · 更换':''}</span></button>${i[k]?'<button class="clear" data-clear="'+k+'">移除</button>':''}</div>`;
  const nodeOptions={'':'选择未占用节点'};
  for(const [node,s] of Object.entries(slots))if(node===i.node||!p.items.some(t=>t.node===node))nodeOptions[node]=s.room+' · '+node;
@@ -141,7 +142,7 @@ function fields(){
  <label>查看文本<textarea rows="3" maxlength="1500" data-k="viewText">${esc(i.viewText)}</textarea></label></div>
  <div class="group"><h3>线索图片</h3><div class="row">${img('normal','正常图片')}${img('alt','异常图片')}</div>
  <small>点击或拖入 PNG、JPG、WebP，单张不超过 16 MB</small>
- ${i.alt?selectField('异常图片生效条件','trigger',['进入地下室','解决墙上照片异常','完成全部异常'],i.trigger):''}</div>
+ ${i.alt?selectField('异常图片生效条件','trigger',['进入地下室','修复'+stations[changed.repair.target].label,'完成全部异常'],i.trigger):''}</div>
  <div class="group"><h3>${sound?'第二章 · 封存':'第一章 · 回忆'}</h3>
  ${sound?field('解锁物品','reward',stationName(i.repair.target),'readonly')+field('音效标识','audioCue',i.audioCue):binding+field('拾取提示','pickupPrompt',i.pickupPrompt)}
  <div class="row">${toggle('允许放大','zoom')}${sound?'':toggle('允许拾取','pickup',locked)}</div>${sound?'':toggle('剧情必需','required',!i.pickup)}</div>`;
