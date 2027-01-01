@@ -53,7 +53,7 @@ Hints DirectionSystem::update(const Context& c, float seconds)
         }
         else if (c.collected && !viewed) hints.tutorial = "按 B 查看背包中的物品";
         else if (!lit) hints.tutorial = "按 E 打开手电筒";
-        else if (!c.collected && !c.canPickup) hints.tutorial = "对准照片、书籍或纸张，按 Q 拾取";
+        else if (!c.collected && c.focus != Focus::Item) hints.tutorial = "对准线索，先按 I 查看，再按 Q 拾取";
     }
     hints.interaction = interaction(c);
     if (remaining > 0) {

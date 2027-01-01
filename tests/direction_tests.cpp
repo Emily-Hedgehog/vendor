@@ -28,9 +28,12 @@ int main()
     CHECK(tick().interaction.empty());
     CHECK(tick().tutorial.find("手电筒") != std::string::npos);
     c.flashlight = true;
-    CHECK(tick().tutorial.find("拾取") != std::string::npos);
+    CHECK(tick().tutorial.find("先按 I 查看，再按 Q 拾取") != std::string::npos);
     c.flashlight = false;
     c.focus = Focus::Item;
+    c.itemHint = "[I] 查看「童年的合影」";
+    CHECK(tick().interaction == c.itemHint);
+    CHECK(tick().tutorial.empty());
     c.itemHint = "拾取「童年的合影」";
     c.canPickup = true;
     CHECK(tick().interaction == "[Q] 拾取「童年的合影」");

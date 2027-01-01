@@ -31,6 +31,25 @@ int main(){
     assert(engine.matrix[3][0]==6.54f);
     auto entry=*bridge.atNode(props[0].node);
     assert(!bridge.show(engine,&entry,{true,true,true}));
+    clues::Inspection inspection;
+    assert(!inspection.inspected(entry.id));
+    const auto allowedBeforeI = inspection.inspected(entry.id);
+    inspection.begin(entry.id, 1.f);
+    assert(!allowedBeforeI && inspection.inspected(entry.id));
+    assert(!inspection.inspected("book_recipe"));
+    assert(inspection.visible(entry.id, false, 2.49f));
+    assert(!inspection.visible(entry.id, false, 2.5f));
+    assert(inspection.inspected(entry.id));
+    inspection.begin(entry.id, 3.f);
+    assert(inspection.visible(entry.id, true, 6.f));
+    assert(!inspection.visible("book_recipe", true, 6.f));
+    assert(!inspection.inspected("book_recipe"));
+    inspection.begin("book_recipe", 7.f);
+    inspection.close();
+    assert(!inspection.visible("book_recipe", true, 7.1f));
+    assert(inspection.inspected(entry.id) && inspection.inspected("book_recipe"));
+    assert(!clues::Inspection{}.inspected(entry.id));
+
     clues::PickupPreview preview;
     preview.start(nullptr, engine.time);
     assert(!preview.show(engine));

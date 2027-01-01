@@ -49,6 +49,7 @@ public:
     bool progressDirty=true;
     clues::Bridge clueImages;
     clues::PickupPreview pickupPreview;
+    clues::Inspection inspection;
     repairs::Controller repair;
     struct StoryAudio : repairs::SoundPort {
         story::Host* host=nullptr;
@@ -139,6 +140,7 @@ public:
             if ((engine.getKeyPressedThisMoment(GLFW_KEY_P) && !overlay.death) ||
                 (storyTest==1 && storyFrame==2)) {
                 pickupPreview.clear();
+                inspection.close();
                 repair.interrupt();
                 memories.stop();
                 storyUI->publish("pause",story::snapshot(*exploration,*basement));
@@ -162,11 +164,15 @@ public:
         const auto& doors = engine.loader->doorMap;
         const bool wasDoorOpen = focusedBefore && doors.count(*focusedBefore) && doors.at(*focusedBefore);
         const bool suspended = haunt::GuidanceReader::read(*session) == direction::Encounter::Suspended;
+        // Decide before processing this frame's I, so pressing I+Q together cannot skip inspection.
+        // Session handles physical removal. The inventory must use the same decision.
+        const auto* itemId = focusedBefore ? mappedItem(*focusedBefore) : nullptr;
+        const auto* entry = focusedBefore ? clueImages.atNode(*focusedBefore) : nullptr;
+        const bool allowPickup = (!entry || entry->pickup) &&
+            (!itemId || (inspection.inspected(*itemId) && exploration &&
+                         exploration->queryHint(itemCandidate(*focusedBefore, *itemId)).interactable));
         if (test) test->run();
-        else {
-            const auto* entry = focusedBefore ? clueImages.atNode(*focusedBefore) : nullptr;
-            session->update(!entry || entry->pickup, !clueImages.active());
-        }
+        else session->update(allowPickup, !clueImages.active() && !itemId);
         if (audio) audio->update(engine.playercam->Position, engine.playercam->Yaw);
 
         overlay = haunt::GuidanceReader::compose(*session, encounterDisplay);
@@ -180,11 +186,12 @@ public:
         }
         if (overlay.suspended() || overlay.death || overlay.danger() || restoring) {
             pickupPreview.clear();
+            inspection.close();
             repair.interrupt();
             memories.stop();
         }
         if (!test && !overlay.suspended() && !restoring && !overlay.death) {
-            frameGameplay(engine, focusedBefore, wasDoorOpen);
+            frameGameplay(engine, focusedBefore, wasDoorOpen, itemId, allowPickup);
             if (engine.getKeyPressedThisMoment(GLFW_KEY_F2)) debugHud = !debugHud;
         }
         if (storyUI) {
@@ -394,6 +401,7 @@ public:
                 memories.bind(&storyAudio);
             } else memories.enablePreview();
             audio = std::make_unique<GameAudio>("resources/audio");
+            audio->startMusic();
             narrator = std::make_unique<spirit::SpiritNarrator>(spirit::configuredModel());
         }
     }
@@ -478,18 +486,24 @@ public:
         }
     }
 
+    static exploration::InteractionCandidate itemCandidate(const std::string& node, const std::string& id)
+    {
+        exploration::InteractionCandidate candidate;
+        candidate.interactableId = node;
+        candidate.itemId = id;
+        return candidate;
+    }
+
     bool collectFocused(gameEngine& engine, const std::string& nodeName, const std::string& itemId)
     {
-        if (!exploration)
+        if (!exploration || !inspection.inspected(itemId))
             return false;
         const auto eye = engine.getCameraPosition();
         const auto forward = engine.getCameraForward();
         exploration::PlayerView view;
         view.position = {eye.x, 0.0f, eye.z};
         view.forward = {forward.x, 0.0f, forward.z};
-        exploration::InteractionCandidate candidate;
-        candidate.interactableId = nodeName;
-        candidate.itemId = itemId;
+        auto candidate = itemCandidate(nodeName, itemId);
         const glm::vec3 point = focusPoint(engine, 1.2f);
         candidate.position = {point.x, point.y, point.z};
         const auto selected = exploration->selectInteractable(view, {candidate});
@@ -597,7 +611,13 @@ public:
             direction::MissionState state;
             const auto* prop = locations.select(state, *exploration, progress, eye);
             if (!prop) break;
-            collectFocused(engine, prop->node, prop->id);
+            // Script the same per-item prerequisite as the interactive route.
+            if (!inspection.inspected(prop->id) && collectFocused(engine, prop->node, prop->id))
+                throw std::runtime_error("Uninspected clue was collected");
+            inspection.begin(prop->id, engine.getRunTime());
+            inspection.close();
+            if (!collectFocused(engine, prop->node, prop->id))
+                throw std::runtime_error("Inspected clue was not collected");
             const auto& p = state.item->point;
             eye = {p.x,1.3f,p.z};
         }
@@ -696,7 +716,7 @@ public:
     }
 
     void frameGameplay(gameEngine& engine, const std::optional<std::string>& focusedBefore,
-                       bool wasDoorOpenBefore)
+                       bool wasDoorOpenBefore, const std::string* itemId, bool allowPickup)
     {
         auto pressed = [&](int key) { return engine.getKeyPressedThisMoment(key); };
         if (!audio && !exploration)
@@ -731,33 +751,60 @@ public:
         const bool wallSwitch = focusedBefore && *focusedBefore == "ARCH_SwitchesSockets_65";
         if ((pressed(GLFW_KEY_Z) || (pressed(GLFW_KEY_Q) && wallSwitch)) && audio)
             audio->play(GameAudioCue::LightSwitch, focusPoint(engine, 1.6f));
-        if (pressed(GLFW_KEY_Q) && focusedBefore)
+        if (pressed(GLFW_KEY_Q) && itemId)
         {
-            if (const auto* id = mappedItem(*focusedBefore); id && collectFocused(engine, *focusedBefore, *id))
-                pickupPreview.start(clueImages.find(*id), engine.getRunTime());
+            if (!inspection.inspected(*itemId))
+                guidance.notify("请先按 I 查看这件物品，再按 Q 拾取");
+            else if (allowPickup && collectFocused(engine, *focusedBefore, *itemId)) {
+                inspection.close();
+                pickupPreview.start(clueImages.find(*itemId), engine.getRunTime());
+            }
         }
         if (pressed(GLFW_KEY_B) && !overlay.danger() && !overlay.death)
             viewNextItem();
-        if (pressed(GLFW_KEY_J))
+        if (debugHud && pressed(GLFW_KEY_J))
             completeGrowthForDemo(engine);
         updateBasement(engine);
-        if (overlay.danger() || overlay.death || engine.getKeyPressed(GLFW_KEY_TAB) ||
-            engine.getKeyPressed(GLFW_KEY_B) || engine.getKeyPressed(GLFW_KEY_I) ||
-            engine.getKeyPressed(GLFW_KEY_K))
-            pickupPreview.clear();
-        else
-            pickupPreview.show(engine);
-        if (clueImages.active() && basement && !engine.getKeyPressed(GLFW_KEY_TAB)) {
+        const bool bag = engine.getKeyPressed(GLFW_KEY_B);
+        const bool blocked = overlay.danger() || overlay.death ||
+            engine.getKeyPressed(GLFW_KEY_TAB) || engine.getKeyPressed(GLFW_KEY_K);
+        if (blocked || bag || !focusedBefore) inspection.close();
+        if (blocked || bag) pickupPreview.clear();
+        if (blocked) return;
+
+        clues::Progress progress{};
+        if (basement) {
             const auto* photo = basement->state("photo_changed");
-            const clues::Progress progress{
-                basement->entered(), photo && photo->status == basement::AnomalyStatus::Resolved,
-                basement->taskComplete()
-            };
-            if (engine.getKeyPressed(GLFW_KEY_B))
-                clueImages.show(engine, clueImages.find(lastViewed), progress);
-            else if (focusedBefore && engine.getKeyPressed(GLFW_KEY_I))
-                clueImages.show(engine, clueImages.atNode(*focusedBefore), progress);
+            progress = {basement->entered(), photo && photo->status == basement::AnomalyStatus::Resolved,
+                        basement->taskComplete()};
         }
+        if (bag) {
+            clueImages.show(engine, clueImages.find(lastViewed), progress);
+            return;
+        }
+
+        // A tap gives a short preview. Holding I extends it only for this target.
+        const auto* entry = focusedBefore ? clueImages.atNode(*focusedBefore) : nullptr;
+        const auto* id = itemId ? itemId : (entry ? &entry->id : nullptr);
+        if (!id || (exploration && exploration->inventory().contains(*id))) {
+            inspection.close();
+            pickupPreview.show(engine);
+            return;
+        }
+        const bool inspect = pressed(GLFW_KEY_I);
+        const float now = engine.getRunTime();
+        if (inspect) {
+            pickupPreview.clear();
+            inspection.begin(*id, now);
+        }
+        if (inspection.visible(*id, engine.getKeyPressed(GLFW_KEY_I), now)) {
+            const bool shown = clueImages.show(engine, entry, progress);
+            if (inspect && itemId && exploration) {
+                // Text-only clues and packages with zoom disabled must remain playable.
+                if (const auto* item = exploration->catalog().find(*id))
+                    guidance.notify(shown ? "已查看「" + item->name + "」，按 Q 拾取" : item->viewText);
+            }
+        } else pickupPreview.show(engine);
     }
 
     void drawGuidance(gameEngine& engine, direction::Encounter encounter)
@@ -797,13 +844,14 @@ public:
                     }
                 }
             } else if (const auto* id = mappedItem(*target); id && exploration) {
-                exploration::InteractionCandidate candidate;
-                candidate.interactableId = *target;
-                candidate.itemId = *id;
-                const auto hint = exploration->queryHint(candidate);
+                const auto hint = exploration->queryHint(itemCandidate(*target, *id));
                 c.focus = direction::Focus::Item;
-                c.canPickup = hint.interactable;
+                c.canPickup = hint.interactable && inspection.inspected(*id);
                 c.itemHint = hint.text;
+                if (hint.interactable && !c.canPickup) {
+                    if (const auto* item = exploration->catalog().find(*id))
+                        c.itemHint = "[I] 查看「" + item->name + "」";
+                }
             } else if (*target == "ARCH_SwitchesSockets_65") {
                 c.focus = direction::Focus::Switch;
             }
@@ -897,11 +945,11 @@ public:
             if (const std::string* itemId = mappedItem(*focused))
             {
                 const bool owned = exploration->inventory().contains(*itemId);
-                engine.text(owned ? ("Collected: " + *itemId) : ("[Q] Collect: " + *itemId),
+                engine.text(owned ? ("Collected: " + *itemId) : ((inspection.inspected(*itemId) ? "[Q] Collect: " : "[I] Inspect: ") + *itemId),
                             60.0f, 973.0f, 0.42f, glm::vec3(0.55f, 0.90f, 0.92f));
             }
         }
-        engine.text("[Q] Collect  [B] View next item  [J] File remaining growth  [T] Basement action",
+        engine.text("[I] Inspect then [Q] Collect  [B] View next item  [J] File remaining growth  [T] Basement action",
                     60.0f, 946.0f, 0.36f, glm::vec3(0.72f, 0.78f, 0.88f));
         if (!notice.empty())
             engine.text(notice, 60.0f, 919.0f, 0.42f, glm::vec3(0.95f, 0.95f, 0.95f));

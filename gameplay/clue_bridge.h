@@ -9,6 +9,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <string>
 #include <vector>
@@ -22,6 +23,25 @@ struct Entry {
     std::string path(bool alt) const { return "resources/clues/" + key(alt) + ".png"; }
 };
 struct Progress { bool entered, changed, complete; };
+
+// Inspection belongs to this play session and to one clue, not the whole room.
+class Inspection {
+    std::unordered_set<std::string> seen;
+    std::string preview;
+    float until = 0.f;
+public:
+    bool inspected(const std::string& id) const { return seen.count(id) != 0; }
+    void begin(const std::string& id, float now) {
+        seen.insert(id);
+        preview = id;
+        until = now + 1.5f;
+    }
+    void close() { preview.clear(); }
+    bool visible(const std::string& id, bool held, float now) {
+        if (preview != id || (!held && now >= until)) close();
+        return !preview.empty();
+    }
+};
 
 // A one-off glimpse never changes the story flags used by Bridge::show.
 class PickupPreview {
