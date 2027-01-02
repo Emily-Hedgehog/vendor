@@ -401,6 +401,7 @@ public:
                 memories.bind(&storyAudio);
             } else memories.enablePreview();
             audio = std::make_unique<GameAudio>("resources/audio");
+            audio->startMusic();
             narrator = std::make_unique<spirit::SpiritNarrator>(spirit::configuredModel());
         }
     }

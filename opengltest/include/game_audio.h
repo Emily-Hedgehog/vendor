@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glm/vec3.hpp>
+#include <cstddef>
 #include <memory>
 #include <string>
 
@@ -39,12 +40,22 @@ public:
     // 不会抛异常，失败时返回 false。
     bool play(GameAudioCue cue, const glm::vec3& worldPosition) noexcept;
 
-    // 对应游戏的暂停/继续：暂停时保留当前音效进度。
+    // 启动全程背景音乐：播放列表中的曲目按顺序循环播放。
+    // 背景音乐使用独立于事件音效的播放器，不会与音效互相打断；失败时静默降级。
+    void startMusic() noexcept;
+
+    // 对应游戏的暂停/继续：暂停时保留当前音效与背景音乐的进度。
     void pause() noexcept;
     void resume() noexcept;
 
 private:
+    void playMusicTrack() noexcept;
+
     std::unique_ptr<SpatialAudioController> player_;
+    std::unique_ptr<SpatialAudioController> music_;
+    std::size_t musicIndex_ = 0;
+    bool musicActive_ = false;
+    bool musicAvailable_ = false;
     glm::vec3 destination_{0.0f};
     bool cueActive_ = false;
     bool available_ = false;
