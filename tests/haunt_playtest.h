@@ -15,6 +15,7 @@ class Playtest {
     double doorTime=0;
     bool manualLight=false, autoDoor=false;
     std::ofstream log;
+    unsigned char photoBackground[20 * 20 * 4]{};
     void check(bool ok,const std::string& message) {
         if (!ok) throw std::runtime_error(message);
     }
@@ -145,7 +146,18 @@ public:
         door("ARCH_Door_Entrance_32",0,1,-7);
         walk(2,-7);
         aim(7.5,1,-7);
-        wait(3,GLFW_KEY_K);
+        once([=]{
+            // Read the same 20x20 patch before adding the portrait. The scene
+            // brightness depends on the current lighting, even in the corridor.
+            GLint previous=0;
+            glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&previous);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER,e.sceneFBO);
+            glReadPixels((SCR_WIDTH-PHOTO_WIDTH)/2+PHOTO_WIDTH/2-65,
+                         (SCR_HEIGHT-PHOTO_HEIGHT)/2+PHOTO_HEIGHT/2+150,
+                         20,20,GL_BGRA,GL_UNSIGNED_BYTE,photoBackground);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER,previous);
+            tick(3,GLFW_KEY_K);
+        });
         once([=]{
             std::vector<unsigned char> pixels(PHOTO_WIDTH*PHOTO_HEIGHT*4);
             glBindTexture(GL_TEXTURE_2D,e.Scenephoto);
@@ -163,9 +175,11 @@ public:
                 auto gap=sample(-65,150);
                 if (face[0]>=13 && face[0]<=19 && face[1]>=9 && face[1]<=15 &&
                     face[2]>=8 && face[2]<=14) ++forehead;
-                if (gap[0]+gap[1]+gap[2]>75) ++background;
+                const auto* scene=&photoBackground[4*(y*20+x)];
+                if (gap[0]==scene[0] && gap[1]==scene[1] && gap[2]==scene[2]) ++background;
             }
-            check(forehead>320 && background>320,"photo texture or transparency mismatch");
+            check(forehead>320,"portrait forehead color mismatch: "+std::to_string(forehead)+"/400");
+            check(background>320,"portrait obscured background: "+std::to_string(background)+"/400 unchanged");
             tick(0.4,0,GLFW_KEY_K);
         });
         wait(0.2,0,GLFW_KEY_TAB);
@@ -198,8 +212,24 @@ public:
         aim(12,1,-7);
         once([=]{
             check(std::abs(c.gap-7)<0.001,"chapter 2 start distance");
+            const char* corridorA="CEIL_Fixture_Corridor_A_74";
+            const char* corridorB="CEIL_Fixture_Corridor_B_75";
+            const char* kitchen="CEIL_Fixture_Kitchen_79";
+            const auto a=s.light(corridorA), b=s.light(corridorB), other=s.light(kitchen);
+            check(a && b && other,"missing corridor or kitchen fixture");
             tick(0,GLFW_KEY_Z);
-            check(s.light("CEIL_Fixture_Corridor_B_75")==false,"room light control");
+            check(s.light(corridorA)==!*a && s.light(corridorB)==!*b,
+                  "Z did not toggle both corridor lights");
+            check(s.light(kitchen)==other,"corridor switch changed kitchen light");
+            // The following hunt must start with B off so the ghost can turn it on.
+            // Release and press Z again if the corridor started dark.
+            if (!*b) {
+                tick(0);
+                tick(0,GLFW_KEY_Z);
+                check(s.light(corridorA)==a && s.light(corridorB)==b,
+                      "second Z press did not restore corridor lights");
+                check(s.light(kitchen)==other,"second Z press changed kitchen light");
+            }
         });
         once([=]{
             tick(1.99,GLFW_KEY_K);
