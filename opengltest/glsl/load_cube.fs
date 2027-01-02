@@ -27,6 +27,7 @@ struct SpotLight
 uniform SpotLight spotLight;
 uniform bool spotLightEnabled;
 
+uniform bool fog_open;
 // ==========================================
 // Material factors
 // ==========================================
@@ -603,6 +604,15 @@ void main()
     else 
         FragColor = vec4(color,baseColor.a);
 
-    color = ambient + Lo + emissive;
+    if (fog_open)
+    {
+        float fogEnd = 10.0;
+        vec3 fogColor = vec3(0.1,0.1,0.1);
+        float fogStart = 2.0;
+        float dist = length(camPos - fs_in.FragPos);
+        float fogfactor = clamp((fogEnd - dist) / (fogEnd - fogStart),0.0,1.0);
+
+        FragColor = vec4(mix(fogColor,FragColor.rgb,fogfactor),FragColor.a);
+    }
 
 }

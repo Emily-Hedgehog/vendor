@@ -179,6 +179,14 @@ class gameEngine
         loader->lightCollection.change_mode(*playercam);
     }
 
+    inline void change_fog(bool is_open)
+    {
+        lightShader->use();
+        lightShader->setBool("fog_open",is_open);
+        shader->use();
+        shader->setBool("fog_open", is_open);
+    }
+
     bool get_obj(float distance)
     //Use after 'FocusedObj()'
     //when got it successfully,return true;return false when the object is too far from the camera,
@@ -410,8 +418,9 @@ class gameEngine
         shader->setFloat("spotLight.constant", 1.0f);
         shader->setFloat("spotLight.linear", 0.09f);
         shader->setFloat("spotLight.quadratic", 0.032f);
-        shader->setFloat("amblightIntensity", 0.03f);
+        shader->setFloat("amblightIntensity", 0.0f);
         shader->setVec3("lightIntensity", 1.5f,1.5f,1.5f);
+        shader->setBool("fog_open",false);
         shader->setFloat(
             "spotLight.cutOff",
             glm::cos(glm::radians(10.0f))
@@ -427,7 +436,8 @@ class gameEngine
         lightShader->setFloat("spotLight.constant", 1.0f);
         lightShader->setFloat("spotLight.linear", 0.09f);
         lightShader->setFloat("spotLight.quadratic", 0.032f);
-        lightShader->setFloat("amblightIntensity", 0.3f);
+        lightShader->setBool("fog_open", false);
+        lightShader->setFloat("amblightIntensity", 0.1f);
         lightShader->setVec3("lightIntensity", 15.0f,15.0f,15.0f);
         lightShader->setFloat(
             "spotLight.cutOff",

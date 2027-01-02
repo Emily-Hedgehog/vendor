@@ -4,6 +4,7 @@ out vec4 FragColor;
 
 in vec2 TexCoords;
 
+uniform bool fog_open;
 
 // ==========================================
 // GBuffer
@@ -505,4 +506,16 @@ void main()
     {
         FragColor = vec4(color, 1.0);
     }
+
+    if (fog_open)
+    {
+        float fogEnd = 10.0;
+        vec3 fogColor = vec3(0.1,0.1,0.1);
+        float fogStart = 2.0;
+        float dist = length(camPos - FragPos);
+        float fogfactor = clamp((fogEnd - dist) / (fogEnd - fogStart),0.0,1.0);
+
+        FragColor = vec4(mix(fogColor,FragColor.rgb,fogfactor),FragColor.a);
+    }
+
 }
