@@ -1,0 +1,214 @@
+{
+  "groups": {
+    "member1": {
+      "stack": "C++",
+      "directory": "tests/player",
+      "effective_lines": 1916,
+      "cpp_lines": 1916,
+      "js_lines": 0,
+      "cases": 100,
+      "cpp_cases": 100,
+      "js_cases": 0,
+      "files": [
+        {
+          "path": "tests/player/test_access_progress.cpp",
+          "effective_lines": 477,
+          "cases": 20
+        },
+        {
+          "path": "tests/player/test_interaction_bounds.cpp",
+          "effective_lines": 342,
+          "cases": 20
+        },
+        {
+          "path": "tests/player/test_inventory.cpp",
+          "effective_lines": 375,
+          "cases": 20
+        },
+        {
+          "path": "tests/player/test_pickup.cpp",
+          "effective_lines": 403,
+          "cases": 20
+        },
+        {
+          "path": "tests/player/test_player_controls.cpp",
+          "effective_lines": 319,
+          "cases": 20
+        }
+      ]
+    },
+    "member2": {
+      "stack": "C++",
+      "directory": "tests/rendering",
+      "effective_lines": 2377,
+      "cpp_lines": 2377,
+      "js_lines": 0,
+      "cases": 100,
+      "cpp_cases": 100,
+      "js_cases": 0,
+      "files": [
+        {
+          "path": "tests/rendering/test_camera.cpp",
+          "effective_lines": 311,
+          "cases": 20
+        },
+        {
+          "path": "tests/rendering/test_dynamic_light.cpp",
+          "effective_lines": 553,
+          "cases": 20
+        },
+        {
+          "path": "tests/rendering/test_ghost_visibility.cpp",
+          "effective_lines": 505,
+          "cases": 20
+        },
+        {
+          "path": "tests/rendering/test_photo_chain.cpp",
+          "effective_lines": 607,
+          "cases": 20
+        },
+        {
+          "path": "tests/rendering/test_render_resources.cpp",
+          "effective_lines": 401,
+          "cases": 20
+        }
+      ]
+    },
+    "member3": {
+      "stack": "C++",
+      "directory": "tests/haunt_ai",
+      "effective_lines": 2213,
+      "cpp_lines": 2213,
+      "js_lines": 0,
+      "cases": 100,
+      "cpp_cases": 100,
+      "js_cases": 0,
+      "files": [
+        {
+          "path": "tests/haunt_ai/test_death_flow.cpp",
+          "effective_lines": 530,
+          "cases": 20
+        },
+        {
+          "path": "tests/haunt_ai/test_ghost_route.cpp",
+          "effective_lines": 488,
+          "cases": 20
+        },
+        {
+          "path": "tests/haunt_ai/test_ghost_state.cpp",
+          "effective_lines": 564,
+          "cases": 20
+        },
+        {
+          "path": "tests/haunt_ai/test_language_fallback.cpp",
+          "effective_lines": 329,
+          "cases": 20
+        },
+        {
+          "path": "tests/haunt_ai/test_monologue.cpp",
+          "effective_lines": 302,
+          "cases": 20
+        }
+      ]
+    },
+    "member4": {
+      "stack": "C++",
+      "directory": "tests/basement",
+      "effective_lines": 2318,
+      "cpp_lines": 2318,
+      "js_lines": 0,
+      "cases": 100,
+      "cpp_cases": 100,
+      "js_cases": 0,
+      "files": [
+        {
+          "path": "tests/basement/test_anomaly_events.cpp",
+          "effective_lines": 331,
+          "cases": 20
+        },
+        {
+          "path": "tests/basement/test_config_editor.cpp",
+          "effective_lines": 716,
+          "cases": 20
+        },
+        {
+          "path": "tests/basement/test_puzzle_rules.cpp",
+          "effective_lines": 564,
+          "cases": 20
+        },
+        {
+          "path": "tests/basement/test_repair_flow.cpp",
+          "effective_lines": 415,
+          "cases": 20
+        },
+        {
+          "path": "tests/basement/test_sound_memory.cpp",
+          "effective_lines": 292,
+          "cases": 20
+        }
+      ]
+    },
+    "member5": {
+      "stack": "C++ + Node + Playwright",
+      "directory": "tests/integration",
+      "effective_lines": 2512,
+      "cpp_lines": 952,
+      "js_lines": 1560,
+      "cases": 100,
+      "cpp_cases": 55,
+      "js_cases": 45,
+      "files": [
+        {
+          "path": "tests/integration/test_performance.cpp",
+          "effective_lines": 329,
+          "cases": 20
+        },
+        {
+          "path": "tests/integration/test_save_restore.cpp",
+          "effective_lines": 275,
+          "cases": 20
+        },
+        {
+          "path": "tests/integration/test_system_integration.cpp",
+          "effective_lines": 348,
+          "cases": 15
+        },
+        {
+          "path": "tests/integration/ui/story.spec.cjs",
+          "effective_lines": 742,
+          "cases": 25
+        },
+        {
+          "path": "tests/integration/ui/ui.spec.cjs",
+          "effective_lines": 818,
+          "cases": 20
+        }
+      ]
+    }
+  },
+  "common": {
+    "files": [
+      {
+        "path": "tests/common/qa_support.h",
+        "effective_lines": 52
+      }
+    ],
+    "effective_lines": 52,
+    "cpp_lines": 0,
+    "js_lines": 52
+  },
+  "totals": {
+    "member_effective_lines": 11336,
+    "shared_common_effective_lines": 52,
+    "all_effective_lines": 11388,
+    "cases": 500,
+    "excludes": [
+      "blank lines",
+      "comment-only lines",
+      "third_party/googletest",
+      "third-party libraries",
+      "generated build outputs",
+      "node_modules"
+    ]
+  }
+}

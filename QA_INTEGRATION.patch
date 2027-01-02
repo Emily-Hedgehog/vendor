@@ -1,0 +1,31 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f011119..5127c7d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -101,3 +101,26 @@ add_test(NAME clue_pickup COMMAND clue_bridge_test)
+ add_test(NAME basement_repairs COMMAND repairs_test
+     opengltest/resources/clues/catalog.json opengltest/resources/clues/repairs.json)
+ set_tests_properties(basement_repairs PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
++
++option(VENDOR_QA_TESTS "Build the five-member QA test suites" ON)
++if(VENDOR_QA_TESTS)
++    set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
++    set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
++    add_subdirectory(third_party/googletest EXCLUDE_FROM_ALL)
++    include(GoogleTest)
++    add_library(qa_exploration STATIC exploration/src/exploration_system.cpp)
++    target_include_directories(qa_exploration PUBLIC exploration/include)
++    add_library(qa_basement STATIC basement/src/anomaly_system.cpp)
++    target_include_directories(qa_basement PUBLIC basement/include)
++    target_link_libraries(qa_basement PUBLIC qa_exploration)
++    if(MSVC)
++        target_compile_options(qa_exploration PRIVATE /utf-8)
++        target_compile_options(qa_basement PRIVATE /utf-8)
++    endif()
++    add_subdirectory(tests/common)
++    foreach(qa_suite player rendering haunt_ai basement integration)
++        if(EXISTS "${CMAKE_SOURCE_DIR}/tests/${qa_suite}/CMakeLists.txt")
++            add_subdirectory(tests/${qa_suite})
++        endif()
++    endforeach()
++endif()

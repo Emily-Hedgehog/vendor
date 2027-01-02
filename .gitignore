@@ -30,3 +30,7 @@ Thumbs.db
 *.pem
 *.pfx
 *.key
+
+# QA local tooling and delivery archives
+/.tools/
+/dist/

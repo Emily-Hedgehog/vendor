@@ -1,0 +1,14 @@
+{
+  "name": "vendor-qa-member5-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Member 5 integration QA: Playwright UI tests and Node story-flow tests for gameplay/story (no browser download; uses installed Edge/Chrome via playwright-core).",
+  "scripts": {
+    "test": "node --test ui.spec.cjs story.spec.cjs",
+    "test:ui": "node --test ui.spec.cjs",
+    "test:story": "node --test story.spec.cjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.55.0"
+  }
+}
