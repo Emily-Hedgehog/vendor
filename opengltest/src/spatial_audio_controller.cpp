@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -290,7 +291,9 @@ std::string al_error_text(ALenum error)
     const ALchar* text = alGetString(error);
     if (text != nullptr)
         return std::string(text);
-    return "OpenAL 错误码 0x" + std::to_string(static_cast<unsigned int>(error));
+    char code[16];
+    std::snprintf(code, sizeof(code), "0x%04X", static_cast<unsigned int>(error));
+    return std::string("OpenAL error ") + code;
 }
 
 void clear_al_errors() noexcept
@@ -416,7 +419,9 @@ struct SpatialAudioController::Impl
     std::atomic<std::int64_t> watchdog_timeout_ns{500'000'000LL};
     std::thread controller_thread;
 
-    std::mutex audio_mutex;
+    // alcMakeContextCurrent 修改整个进程的当前上下文。音乐与音效必须共用锁，
+    // 从绑定到解绑全程互斥，避免另一个控制器在播放或上传期间切走上下文。
+    inline static std::mutex audio_mutex;
     bool manual_paused = false;
     bool render_active = true;
     bool watchdog_paused = false;
@@ -456,6 +461,7 @@ struct SpatialAudioController::Impl
                 throw std::runtime_error("无法创建 OpenAL 上下文");
 
             {
+                std::lock_guard<std::mutex> lock(audio_mutex);
                 CurrentContext current(context);
                 if (has_hrtf)
                 {
@@ -774,7 +780,7 @@ void SpatialAudioController::play(const std::string& name)
 
 void SpatialAudioController::pause() noexcept
 {
-    std::lock_guard<std::mutex> lock(impl_->audio_mutex);
+    std::lock_guard<std::mutex> lock(Impl::audio_mutex);
     impl_->manual_paused = true;
     if (impl_->source != 0 && impl_->context != nullptr &&
         alcMakeContextCurrent(impl_->context) == ALC_TRUE)
@@ -789,7 +795,7 @@ void SpatialAudioController::pause() noexcept
 
 void SpatialAudioController::resume() noexcept
 {
-    std::lock_guard<std::mutex> lock(impl_->audio_mutex);
+    std::lock_guard<std::mutex> lock(Impl::audio_mutex);
     impl_->manual_paused = false;
     if (impl_->source != 0 && impl_->context != nullptr && impl_->render_active &&
         !impl_->watchdog_paused &&
